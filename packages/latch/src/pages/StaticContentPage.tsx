@@ -1,0 +1,87 @@
+import React, { useState } from 'react';
+import styled from 'styled-components';
+import ControlGroup from '@splunk/react-ui/ControlGroup';
+import Message from '@splunk/react-ui/Message';
+import P from '@splunk/react-ui/Paragraph';
+import Text from '@splunk/react-ui/Text';
+import { variables } from '@splunk/themes';
+
+import PageHeader from '../components/PageHeader';
+import PageLoadingFallback from '../components/PageLoadingFallback';
+import RichContent, { countTableRows, useScrollToSection } from '../components/RichContent';
+import { useAsyncResource } from '../hooks/useAsyncResource';
+import { loadStaticPage } from '../services/staticContentService';
+
+const Toolbar = styled.div`
+    display: flex;
+    gap: ${variables.spacingMedium};
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: ${variables.spacingMedium};
+
+    > :first-child {
+        min-width: 320px;
+    }
+`;
+
+export interface RowFilterConfig {
+    /** Accessible label for the search box. */
+    label: string;
+    placeholder: string;
+    /** Plural noun for the result count, e.g. "commands". */
+    noun: string;
+}
+
+interface StaticContentPageProps {
+    pageKey: string;
+    /** Adds a search box that filters the page's table rows. */
+    rowFilter?: RowFilterConfig;
+    /** Rendered between the page header and the extracted body. */
+    children?: React.ReactNode;
+}
+
+/**
+ * Renders a page whose content is static reference material extracted from
+ * the upstream tool: its title block and body, with optional table filtering.
+ */
+function StaticContentPage({ pageKey, rowFilter, children }: StaticContentPageProps): React.JSX.Element {
+    const resource = useAsyncResource(pageKey, loadStaticPage);
+    const [query, setQuery] = useState('');
+    useScrollToSection(resource.status === 'ready');
+
+    if (resource.status === 'loading') return <PageLoadingFallback />;
+    if (resource.status === 'error') {
+        return (
+            <Message type="error">
+                <P>This page could not be loaded. Try reloading the page.</P>
+            </Message>
+        );
+    }
+
+    const page = resource.value;
+    const counts = rowFilter ? countTableRows(page.body, query.trim()) : null;
+    return (
+        <div>
+            <PageHeader eyebrow={page.eyebrow} title={page.title} summary={page.summary} />
+            {children}
+            {rowFilter && counts && (
+                <Toolbar>
+                    <ControlGroup label={rowFilter.label} labelPosition="left" hideLabel>
+                        <Text
+                            placeholder={rowFilter.placeholder}
+                            value={query}
+                            onChange={(_event, data) => setQuery(data.value)}
+                            canClear
+                        />
+                    </ControlGroup>
+                    <span role="status" aria-live="polite">
+                        Showing {counts.matching} of {counts.total} {rowFilter.noun}
+                    </span>
+                </Toolbar>
+            )}
+            <RichContent nodes={page.body} rowFilter={rowFilter ? query : undefined} />
+        </div>
+    );
+}
+
+export default StaticContentPage;

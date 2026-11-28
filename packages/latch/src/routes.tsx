@@ -1,5 +1,6 @@
 import React, { lazy } from 'react';
 import pagePaths from './routing/pagePaths.json';
+import type { RowFilterConfig } from './pages/StaticContentPage';
 
 export type PageKey = keyof typeof pagePaths;
 
@@ -49,6 +50,17 @@ function route(
     return { key, path: pagePaths[key], label, group, element, childPaths };
 }
 
+/** A page that renders extracted static content (see pages/StaticContentPage). */
+function staticPage(pageKey: PageKey, rowFilter?: RowFilterConfig): React.ComponentType {
+    return lazy(() =>
+        import('./pages/StaticContentPage').then((module) => ({
+            default: function BoundStaticContentPage() {
+                return <module.default pageKey={pageKey} rowFilter={rowFilter} />;
+            },
+        }))
+    );
+}
+
 const HomePage = lazy(() => import('./pages/HomePage'));
 const TaxonomyPage = lazy(() => import('./pages/TaxonomyPage'));
 const SourceCataloguePage = lazy(() => import('./pages/SourceCataloguePage'));
@@ -66,12 +78,46 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
  */
 export const appRoutes: AppRoute[] = [
     route('info', 'Home', null, HomePage),
+
+    route('assessments', 'Assessment hub', 'assess', staticPage('assessments')),
+
     route('patterns', 'Logging patterns', 'patterns', LoggingPatternsPage),
     route('catalogue', 'Data source catalogue', 'patterns', SourceCataloguePage),
     route('health', 'Health checks', 'patterns', HealthChecksPage),
+
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
+
+    route(
+        'dataPipeline',
+        'Data pipeline',
+        'splunkref',
+        staticPage('dataPipeline', {
+            label: 'Search pipeline stages',
+            placeholder: 'Search stages, queues and settings',
+            noun: 'stages',
+        })
+    ),
+    route(
+        'refSplunkBin',
+        'CLI commands',
+        'splunkref',
+        staticPage('refSplunkBin', {
+            label: 'Search CLI commands',
+            placeholder: 'Find a command, object or example',
+            noun: 'commands',
+        })
+    ),
+    route('refSplunkTimezone', 'Time zones', 'splunkref', staticPage('refSplunkTimezone')),
+
     route('reference', 'Reference articles', 'framework', ReferenceArticlesPage, ['/reference/:slug']),
+    route('cmei', 'Monitoring effectiveness framework', 'framework', staticPage('cmei')),
+    route('refFrameworkOverview', 'Framework overview', 'framework', staticPage('refFrameworkOverview')),
+    route('refAssessmentMethods', 'Assessment methodologies', 'framework', staticPage('refAssessmentMethods')),
     route('refConceptDefinitions', 'Concepts & definitions', 'framework', ConceptsPage),
+    route('refNamingConvention', 'Naming convention', 'framework', staticPage('refNamingConvention')),
+    route('refStandardsReferences', 'Standards & references', 'framework', staticPage('refStandardsReferences')),
+
+    route('externalTools', 'Companion tools', null, staticPage('externalTools')),
     route('about', 'About', null, AboutPage),
 ];
 

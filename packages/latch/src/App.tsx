@@ -11,14 +11,17 @@ import NotFoundPage from './pages/NotFoundPage';
 import { appRoutes } from './routes';
 import { APP_DISPLAY_NAME } from './appInfo';
 
-// @splunk/react-page's "fixed" layout gives the app a viewport-height
-// container with overflow hidden, so the app scrolls its own regions: the
-// sidebar and the main content each scroll independently.
+// @splunk/react-page's "fixed" layout gives the app a viewport-height,
+// position: relative container with overflow hidden, so the app must scroll
+// its own regions (the sidebar and the main content scroll independently).
+// react-page renders into an unstyled wrapper div inside that container, so
+// `height: 100%` would resolve against an auto height; pinning the shell to
+// the positioned container is what actually bounds it to the viewport.
 const AppShell = styled.div`
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    height: 100%;
-    min-height: 0;
     overflow: hidden;
 `;
 

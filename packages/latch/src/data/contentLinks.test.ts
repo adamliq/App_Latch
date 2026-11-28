@@ -18,22 +18,15 @@ const CONTENT_DIR = path.join(__dirname, 'generated', 'content');
 // ported yet. Must shrink to empty: the test fails if an entry here is
 // actually routable.
 const NOT_YET_PORTED: string[] = [
-    '/assessments',
     '/assessments/cdc',
     '/assessments/cyber-value',
     '/assessments/icd',
     '/assessments/inp',
     '/assessments/log-format-quality',
     '/assessments/timestamp-quality',
-    '/assessment-methodologies',
     '/assurance',
-    '/cli-commands',
     '/config-files',
-    '/data-pipeline',
-    '/framework-overview',
     '/log-assessment-lifecycle',
-    '/monitoring-effectiveness',
-    '/naming-convention',
     '/network-reference',
     '/object-taxonomy',
     '/onboarding-flow',
@@ -45,8 +38,6 @@ const NOT_YET_PORTED: string[] = [
     '/roles',
     '/s3-calculator',
     '/sizing-calculator',
-    '/standards-references',
-    '/time-zones',
     '/viability',
 ];
 

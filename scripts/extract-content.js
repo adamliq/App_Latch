@@ -100,25 +100,49 @@ const BLOCK_TAGS = new Set([
 // rejects whitespace text nodes as children of table structure elements).
 const NO_TEXT_CONTAINERS = new Set(['ul', 'ol', 'dl', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'colgroup']);
 
-// Upstream class names that carry meaning the renderer styles; all other
-// (purely presentational/JS-hook) classes are dropped.
-const ALLOWED_CLASSES = new Set([
-    'eyebrow',
-    // reference article structure
-    'eccs-detail-section', 'eccs-note', 'eccs-formula', 'eccs-matrix', 'eccs-table', 'eccs-table-wrap',
-    'eccs-example-body', 'eccs-example-result', 'eccs-example-table', 'eccs-examples', 'eccs-event-example',
-    'eccs-dimension', 'eccs-dimension-number', 'eccs-dimension-body', 'eccs-dimensions', 'eccs-field-list',
-    'eccs-value-card', 'eccs-value-grid', 'eccs-interpretation', 'eccs-score-line', 'eccs-mini-scale',
-    'eccs-subsection-nav',
-    // .conf spec tables
-    'spec-table', 'spec-stanza', 'spec-stanza-desc', 'spec-stanza-nav', 'spec-type', 'spec-first',
-    'spec-more', 'spec-nested', 'spec-muted', 'spec-source',
-    // cross-reference chips
-    'xref-chip', 'xref-label', 'xref-line', 'xref-note',
-    // card grids
-    'method-grid', 'method-card', 'method-list', 'method-actions',
-    'prompt-body',
-]);
+// Upstream class names that carry layout meaning, mapped onto the small set
+// of semantic classes the renderer styles (RichContentRoot). Every other
+// upstream class is presentational or a script hook, and is dropped.
+const CLASS_MAP = {
+    // grids of cards / tiles
+    'method-grid': 'rc-grid', 'info-action-grid': 'rc-grid', 'assessment-grid': 'rc-grid',
+    'cmei-index-grid': 'rc-grid', 'framework-flow': 'rc-grid', 'eccs-dimensions': 'rc-grid',
+    'eccs-value-grid': 'rc-grid',
+    // cards
+    'method-card': 'rc-card', 'info-action-card': 'rc-card', 'assessment-card': 'rc-card',
+    'cmei-index-card': 'rc-card', 'framework-step': 'rc-card', 'naming-card': 'rc-card',
+    'rule-tile': 'rc-card', 'eccs-dimension': 'rc-card', 'eccs-value-card': 'rc-card',
+    'example-panel': 'rc-card',
+    // pills / tokens
+    'assessment-tag': 'rc-pill', 'valid-pill': 'rc-pill', 'name-token': 'rc-pill', 'xref-chip': 'rc-pill',
+    // callouts
+    'eccs-note': 'rc-note', 'eccs-interpretation': 'rc-note', 'xref-note': 'rc-note',
+    'assessment-note': 'rc-note', 'grandfather-note': 'rc-note', 'cmei-outcome': 'rc-note',
+    'cmei-definition': 'rc-note',
+    // ordered steps
+    'cmei-flow': 'rc-steps', 'tz-precedence': 'rc-steps',
+    'cmei-flow-step': 'rc-step', 'tz-step': 'rc-step',
+    // rows of actions / links
+    'method-actions': 'rc-actions', 'assessment-card-actions': 'rc-actions',
+    'eccs-subsection-nav': 'rc-subnav', 'spec-stanza-nav': 'rc-subnav', 'xref-line': 'rc-subnav',
+    // de-emphasised text
+    'assessment-meta': 'rc-meta', 'naming-lead': 'rc-muted', 'tz-sublabel': 'rc-muted',
+    'spec-muted': 'rc-muted', 'spec-source': 'rc-muted', 'xref-label': 'rc-muted', 'framework-more': 'rc-muted',
+    'eyebrow': 'rc-eyebrow',
+    // monospace blocks
+    'eccs-formula': 'rc-mono', 'eccs-score-line': 'rc-mono', 'token-pattern': 'rc-mono',
+    'example-line': 'rc-mono', 'cmei-index-code': 'rc-mono',
+    // lists of field names / tokens shown as wrapped chips
+    'eccs-field-list': 'rc-meta',
+    // numbered badges
+    'eccs-dimension-number': 'rc-number', 'rule-number': 'rc-number', 'tz-rank': 'rc-number',
+    // sections and scrollable table wrappers
+    'eccs-detail-section': 'rc-section', 'reference-section': 'rc-section', 'naming-section': 'rc-section',
+    'eccs-table-wrap': 'rc-table-wrap', 'naming-table-wrap': 'rc-table-wrap', 'bin-table-wrap': 'rc-table-wrap',
+    // .conf specification tables
+    'spec-table': 'spec-table', 'spec-stanza': 'spec-stanza', 'spec-stanza-desc': 'spec-stanza-desc',
+    'spec-type': 'spec-type', 'spec-first': 'spec-first', 'spec-more': 'spec-more', 'spec-nested': 'spec-nested',
+};
 
 const REACT_ATTRIBUTE_NAMES = { colspan: 'colSpan', rowspan: 'rowSpan', tabindex: 'tabIndex', datetime: 'dateTime' };
 
@@ -261,8 +285,8 @@ function convertAttributes(node, tag) {
     if (id) props.id = id;
 
     const classes = (attr(node, 'class') || '').split(/\s+/).filter(Boolean);
-    const kept = classes.filter((name) => ALLOWED_CLASSES.has(name));
-    classes.filter((name) => !ALLOWED_CLASSES.has(name)).forEach((name) => tally('droppedClasses', name));
+    const kept = [...new Set(classes.map((name) => CLASS_MAP[name]).filter(Boolean))];
+    classes.filter((name) => !CLASS_MAP[name]).forEach((name) => tally('droppedClasses', name));
     if (kept.length) props.className = kept.join(' ');
 
     if (tag === 'th' || tag === 'td') {
@@ -388,6 +412,12 @@ function writeJson(relativePath, value) {
     return fs.statSync(target).size;
 }
 
+// Upstream's own list of page "hero" (title block) classes (PAGE_HERO_SELECTOR).
+const HERO_CLASSES = [
+    'patterns-hero', 'reference-hero', 'catalogue-hero', 'assurance-hero', 'viability-hero', 'cmei-hero',
+    'assessments-hero', 'info-hero',
+];
+
 function extractHero(heroNode) {
     if (!heroNode) return { eyebrow: '', title: '', summary: [] };
     const eyebrowNode = findFirst(heroNode, (n) => hasClass(n, 'eyebrow'));
@@ -445,7 +475,7 @@ function extractStaticPages() {
     Object.entries(STATIC_PAGES).forEach(([key, sectionId]) => {
         const section = upstream.getElementById(sectionId);
         if (!section) throw new Error(`Upstream page section #${sectionId} not found.`);
-        const heroNode = findFirst(section, (n) => hasClass(n, 'patterns-hero') || hasClass(n, 'reference-hero'));
+        const heroNode = findFirst(section, (n) => HERO_CLASSES.some((name) => hasClass(n, name)));
         const hero = extractHero(heroNode);
         const bodyNodes = (section.childNodes || []).filter((n) => n !== heroNode);
         const body = convertChildNodes(bodyNodes);

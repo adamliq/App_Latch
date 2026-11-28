@@ -83,15 +83,17 @@ function runWebpackBuild() {
 
 function verifyNoDevArtifacts() {
     const files = fs.readdirSync(BUILD_DIR);
-    // Matches an actual dev-server URL (e.g. http://localhost:8080), not
-    // incidental mentions of the word "localhost" in bundled reference data
-    // (this app's taxonomy content legitimately discusses "localhost" as a
-    // placeholder host value to flag in log sources).
+    // Signatures of webpack's dev-server / hot-reload client code. A bare
+    // "localhost" URL is deliberately not one of them: the bundled reference
+    // content legitimately contains example commands such as
+    // `curl -k https://localhost:8089/services/...` against splunkd.
     const forbiddenPatterns = [
-        /https?:\/\/localhost(:\d+)?/i,
         /webpack-dev-server/i,
         /webpack\/hot/i,
         /hot-update\.(js|json)/i,
+        /__webpack_hmr/i,
+        /sockjs-node/i,
+        /new WebSocket\(\s*["'`]wss?:\/\/localhost/i,
     ];
     let sourceMapCount = 0;
 

@@ -45,13 +45,14 @@ describe('RichContent', () => {
     it('never creates elements or attributes outside the allowlist', () => {
         const { container } = renderContent([
             ['script', 'window.pwned = true'],
-            ['div', { onClick: 'evil()', style: 'color:red', className: 'eccs-note', 'data-x': '1' }, 'Note'],
+            ['div', { onClick: 'evil()', style: 'color:red', className: 'rc-note injected', 'data-x': '1' }, 'Note'],
             ['img', { src: 'x', onError: 'evil()' }],
         ]);
         expect(container.querySelector('script')).toBeNull();
         expect(container.querySelector('img')).toBeNull();
         const note = screen.getByText('Note');
-        expect(note).toHaveClass('eccs-note');
+        expect(note).toHaveClass('rc-note');
+        expect(note).not.toHaveClass('injected');
         expect(note).not.toHaveAttribute('style');
         expect(note).not.toHaveAttribute('onclick');
         expect(note).not.toHaveAttribute('data-x');

@@ -65,6 +65,9 @@ function sanitizeProps(props: RichProps): Record<string, unknown> {
         if (!ALLOWED_PROPS.has(name)) return;
         if (name === 'id' && typeof value === 'string') {
             result.id = richElementId(value);
+        } else if (name === 'className' && typeof value === 'string') {
+            const classes = value.split(/\s+/).filter((token) => /^(rc|spec)-[a-z-]+$/.test(token));
+            if (classes.length) result.className = classes.join(' ');
         } else if (name === 'tabIndex') {
             result.tabIndex = 0;
         } else if (name === 'role') {
@@ -76,8 +79,48 @@ function sanitizeProps(props: RichProps): Record<string, unknown> {
     return result;
 }
 
-function renderChildren(children: RichNode[]): React.ReactNode[] {
-    return children.map((child, index) => renderRichNode(child, index));
+export interface RichRenderOptions {
+    /** When set, table body rows whose text doesn't contain it (case-insensitive) are omitted. */
+    rowFilter?: string;
+    inTableBody?: boolean;
+}
+
+function renderChildren(children: RichNode[], options: RichRenderOptions = {}): React.ReactNode[] {
+    return children.map((child, index) => renderRichNode(child, index, options));
+}
+
+function splitNode(node: RichNode): { tag: string; props: RichProps; children: RichNode[] } | null {
+    if (!Array.isArray(node) || typeof node[0] !== 'string') return null;
+    const [tag, maybeProps, ...rest] = node as [string, ...unknown[]];
+    const props = isProps(maybeProps) ? maybeProps : {};
+    const children = (isProps(maybeProps) ? rest : [maybeProps, ...rest]).filter(
+        (child) => child !== undefined
+    ) as RichNode[];
+    return { tag, props, children };
+}
+
+function rowMatches(children: RichNode[], filter: string): boolean {
+    return richText(children).toLowerCase().includes(filter.toLowerCase());
+}
+
+/** Counts table body rows, and how many match `filter` (for "Showing X of Y" text). */
+export function countTableRows(nodes: RichNode[], filter = ''): { total: number; matching: number } {
+    let total = 0;
+    let matching = 0;
+    const walk = (list: RichNode[], inBody: boolean) => {
+        list.forEach((node) => {
+            const parts = splitNode(node);
+            if (!parts) return;
+            if (parts.tag === 'tr' && inBody) {
+                total += 1;
+                if (!filter || rowMatches(parts.children, filter)) matching += 1;
+                return;
+            }
+            walk(parts.children, parts.tag === 'tbody' || (inBody && parts.tag !== 'thead'));
+        });
+    };
+    walk(nodes, false);
+    return { total, matching };
 }
 
 function isPlainLeftClick(event: React.MouseEvent): boolean {
@@ -110,8 +153,8 @@ export function InternalLink({ to, section, children }: InternalLinkProps): Reac
     );
 }
 
-function renderLink(props: RichProps, children: RichNode[], key: React.Key): React.ReactNode {
-    const content = renderChildren(children);
+function renderLink(props: RichProps, children: RichNode[], key: React.Key, options: RichRenderOptions): React.ReactNode {
+    const content = renderChildren(children, options);
     if (isSafeRoute(props.to)) {
         const section = typeof props.section === 'string' ? props.section : undefined;
         return (
@@ -131,21 +174,25 @@ function renderLink(props: RichProps, children: RichNode[], key: React.Key): Rea
 }
 
 /** Renders one extracted node (exported for components that render node lists piecemeal). */
-export function renderRichNode(node: RichNode, key: React.Key): React.ReactNode {
+export function renderRichNode(node: RichNode, key: React.Key, options: RichRenderOptions = {}): React.ReactNode {
     if (typeof node === 'string') return node;
-    if (!Array.isArray(node) || typeof node[0] !== 'string') return null;
-    const [tag, maybeProps, ...rest] = node as [string, ...unknown[]];
-    const props = isProps(maybeProps) ? maybeProps : {};
-    const children = (isProps(maybeProps) ? rest : [maybeProps, ...rest]).filter(
-        (child) => child !== undefined
-    ) as RichNode[];
+    const parts = splitNode(node);
+    if (!parts) return null;
+    const { tag, props, children } = parts;
 
-    if (tag === 'a') return renderLink(props, children, key);
-    if (!ALLOWED_TAGS.has(tag)) return <React.Fragment key={key}>{renderChildren(children)}</React.Fragment>;
+    if (tag === 'a') return renderLink(props, children, key, options);
+    if (!ALLOWED_TAGS.has(tag)) {
+        return <React.Fragment key={key}>{renderChildren(children, options)}</React.Fragment>;
+    }
+    if (tag === 'tr' && options.inTableBody && options.rowFilter && !rowMatches(children, options.rowFilter)) {
+        return null;
+    }
 
+    const isTableSection = tag === 'tbody' || tag === 'thead' || tag === 'tfoot';
+    const childOptions = isTableSection ? { ...options, inTableBody: tag === 'tbody' } : options;
     const elementProps: Record<string, unknown> = { key, ...sanitizeProps(props) };
     if (VOID_TAGS.has(tag)) return React.createElement(tag, elementProps);
-    return React.createElement(tag, elementProps, ...renderChildren(children));
+    return React.createElement(tag, elementProps, ...renderChildren(children, childOptions));
 }
 
 /** Plain-text rendering of a node list (for search indexes and accessible names). */
@@ -153,10 +200,8 @@ export function richText(nodes: RichNode[]): string {
     return nodes
         .map((node) => {
             if (typeof node === 'string') return node;
-            if (!Array.isArray(node)) return '';
-            const [, maybeProps, ...rest] = node as [string, ...unknown[]];
-            const children = (isProps(maybeProps) ? rest : [maybeProps, ...rest]) as RichNode[];
-            return richText(children.filter((child) => child !== undefined));
+            const parts = splitNode(node);
+            return parts ? ` ${richText(parts.children)} ` : '';
         })
         .join('')
         .replace(/\s+/g, ' ')
@@ -168,7 +213,7 @@ export const RichContentRoot = styled.div`
     color: ${variables.contentColorDefault};
     overflow-wrap: break-word;
 
-    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .eccs-table-wrap):not(:last-child) {
+    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .rc-table-wrap, .rc-grid, .rc-note, .rc-mono, .rc-steps):not(:last-child) {
         margin-block-end: ${variables.spacingMedium};
     }
     h1 { ${mixins.typography('title2')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
@@ -231,63 +276,108 @@ export const RichContentRoot = styled.div`
     tbody tr:nth-child(even) td { background: ${variables.backgroundColorHover}; }
     caption { caption-side: bottom; color: ${variables.contentColorMuted}; padding-top: ${variables.spacingXSmall}; }
 
-    .eccs-table-wrap {
+    .rc-table-wrap {
         overflow-x: auto;
         max-width: 100%;
         &:focus-visible { outline: 2px solid ${variables.focusColor}; outline-offset: 2px; }
     }
 
-    .eyebrow {
+    .rc-section { scroll-margin-top: ${variables.spacingLarge}; }
+    .rc-eyebrow {
         ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
+    .rc-muted, .rc-meta { color: ${variables.contentColorMuted}; }
+    .rc-meta { display: flex; flex-wrap: wrap; gap: ${variables.spacingXSmall}; }
 
-    .eccs-detail-section { scroll-margin-top: ${variables.spacingLarge}; }
-    .eccs-note, .eccs-interpretation, .xref-note {
+    .rc-note {
         border-inline-start: 3px solid ${variables.contentColorInfo};
         background: ${variables.backgroundColorSection};
         padding: ${variables.spacingSmall} ${variables.spacingMedium};
         border-radius: ${variables.borderRadius};
+        > :last-child { margin-bottom: 0; }
     }
-    .eccs-formula, .eccs-score-line {
+    .rc-mono {
         ${mixins.typography('monoBody')};
         background: ${variables.backgroundColorSection};
         padding: ${variables.spacingSmall} ${variables.spacingMedium};
         border-radius: ${variables.borderRadius};
         overflow-x: auto;
+        > small {
+            display: block;
+            ${mixins.typography('smallBody', { color: 'muted' })};
+            margin-top: ${variables.spacingXSmall};
+        }
+        > span + span { margin-inline-start: 1.5em; }
     }
-    .eccs-dimensions, .eccs-value-grid, .method-grid {
+
+    .rc-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
         gap: ${variables.spacingMedium};
     }
-    .eccs-dimension, .eccs-value-card, .method-card {
+    .rc-card {
+        display: block;
         border: 1px solid ${variables.borderColor};
         border-radius: ${variables.borderRadius};
         padding: ${variables.spacingMedium};
         background: ${variables.backgroundColorPage};
         > :last-child { margin-bottom: 0; }
-        h4 { margin-top: 0; }
+        > :is(h3, h4):first-child { margin-top: 0; }
+        > :is(strong, span, em, b) { display: block; }
+        > strong { ${mixins.typography('title6')}; margin-bottom: ${variables.spacingXSmall}; }
+        > em { margin-top: ${variables.spacingSmall}; font-style: normal; }
     }
-    .eccs-dimension { display: flex; gap: ${variables.spacingSmall}; }
-    .eccs-dimension-number {
+    a.rc-card {
+        color: inherit;
+        text-decoration: none;
+        > em { color: ${variables.contentColorLink}; }
+        &:hover { border-color: ${variables.borderColorStrong}; background: ${variables.backgroundColorHover}; }
+    }
+    .rc-pill {
+        display: inline-block;
+        ${mixins.typography('smallBody')};
+        border: 1px solid ${variables.borderColor};
+        border-radius: 999px;
+        padding: 0 ${variables.spacingSmall};
+    }
+    .rc-number {
         ${mixins.typography('title4')};
         color: ${variables.contentColorMuted};
         min-width: 1.5em;
     }
-    .method-actions {
+    summary > .rc-number {
+        font-size: inherit;
+        min-width: 0;
+        margin-inline-end: ${variables.spacingSmall};
+    }
+    .rc-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${variables.spacingSmall};
+        padding: 0;
+        list-style: none;
+    }
+    ol.rc-steps { flex-direction: column; flex-wrap: nowrap; }
+    .rc-step {
+        flex: 1 1 180px;
+        display: flex;
+        gap: ${variables.spacingMedium};
+        border: 1px solid ${variables.borderColor};
+        border-radius: ${variables.borderRadius};
+        padding: ${variables.spacingSmall} ${variables.spacingMedium};
+        > :is(strong, span, b):not(.rc-number) { display: block; }
+        > div > :first-child { margin-top: 0; }
+        > div > :last-child { margin-bottom: 0; }
+    }
+    li.rc-step + li.rc-step { margin-top: 0; }
+    .rc-actions, .rc-subnav {
         display: flex;
         flex-wrap: wrap;
         gap: ${variables.spacingXSmall} ${variables.spacingMedium};
     }
-
-    nav.eccs-subsection-nav, .spec-stanza-nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: ${variables.spacingXSmall} ${variables.spacingMedium};
-        ${mixins.typography('smallBody')};
-    }
+    .rc-subnav { ${mixins.typography('smallBody')}; }
 
     .spec-stanza { scroll-margin-top: ${variables.spacingLarge}; }
     .spec-type {
@@ -298,18 +388,7 @@ export const RichContentRoot = styled.div`
     .spec-first { display: block; }
     .spec-more > summary { ${mixins.typography('smallBody')}; color: ${variables.contentColorLink}; }
     .spec-nested { margin-inline-start: 1.5em; list-style-type: circle; }
-    .spec-muted, .spec-source { color: ${variables.contentColorMuted}; }
     .spec-table td:first-child { white-space: nowrap; }
-
-    .xref-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: ${variables.spacingXSmall}; }
-    .xref-label { color: ${variables.contentColorMuted}; }
-    .xref-chip {
-        display: inline-block;
-        border: 1px solid ${variables.borderColor};
-        border-radius: 999px;
-        padding: 0 ${variables.spacingSmall};
-    }
-    .prompt-body { white-space: pre-wrap; }
 `;
 
 /**
@@ -334,10 +413,16 @@ export function useScrollToSection(ready = true): void {
 interface RichContentProps {
     nodes: RichNode[];
     className?: string;
+    /** Hide table body rows that don't contain this text. */
+    rowFilter?: string;
 }
 
-function RichContent({ nodes, className }: RichContentProps): React.JSX.Element {
-    return <RichContentRoot className={className}>{renderChildren(nodes)}</RichContentRoot>;
+function RichContent({ nodes, className, rowFilter }: RichContentProps): React.JSX.Element {
+    return (
+        <RichContentRoot className={className}>
+            {renderChildren(nodes, { rowFilter: rowFilter?.trim() || undefined })}
+        </RichContentRoot>
+    );
 }
 
 export default RichContent;
