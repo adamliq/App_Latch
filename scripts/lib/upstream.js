@@ -189,6 +189,57 @@ function evaluateBindings(names, context = {}) {
     });
 }
 
+/** Identifiers referenced anywhere inside an AST node (over-approximate: ignores scoping). */
+function referencedIdentifiers(node, found = new Set()) {
+    if (!node || typeof node !== 'object') return found;
+    if (Array.isArray(node)) {
+        node.forEach((child) => referencedIdentifiers(child, found));
+        return found;
+    }
+    if (node.type === 'Identifier') found.add(node.name);
+    Object.entries(node).forEach(([key, child]) => {
+        if (['loc', 'start', 'end', 'extra', 'leadingComments', 'trailingComments', 'innerComments'].includes(key)) return;
+        // obj.prop and { key: value } name a property, not a binding.
+        if ((node.type === 'MemberExpression' || node.type === 'OptionalMemberExpression') && key === 'property' && !node.computed) return;
+        if ((node.type === 'ObjectProperty' || node.type === 'ObjectMethod') && key === 'key' && !node.computed) return;
+        referencedIdentifiers(child, found);
+    });
+    return found;
+}
+
+let cachedProgram = null;
+function programStatement(index) {
+    if (cachedProgram === null) {
+        cachedProgram = babelParser.parse(getScriptSource(), { sourceType: 'script' }).program;
+    }
+    return cachedProgram.body[index];
+}
+
+/**
+ * The named top-level declarations plus every top-level declaration they
+ * (transitively) reference, minus `exclude` — so a function can be
+ * evaluated with everything it calls without listing each helper by hand.
+ */
+function dependencyClosure(names, exclude = []) {
+    const bindings = topLevelBindings();
+    const excluded = new Set(exclude);
+    const result = new Set();
+    const queue = [...names];
+    while (queue.length) {
+        const name = queue.shift();
+        if (!result.has(name) && !excluded.has(name) && bindings.has(name)) {
+            result.add(name);
+            const statements = [bindings.get(name), ...mutationsOf(name)];
+            statements.forEach((binding) => {
+                referencedIdentifiers(programStatement(binding.index)).forEach((id) => {
+                    if (!result.has(id) && !excluded.has(id) && bindings.has(id)) queue.push(id);
+                });
+            });
+        }
+    }
+    return [...result];
+}
+
 /** Convenience wrapper for a single declaration. */
 function evaluateBinding(name, context = {}) {
     return evaluateBindings([name], context)[name];
@@ -214,5 +265,6 @@ module.exports = {
     bindingSource,
     evaluateBindings,
     evaluateBinding,
+    dependencyClosure,
     toPlain,
 };

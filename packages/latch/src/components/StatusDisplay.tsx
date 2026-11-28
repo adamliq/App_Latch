@@ -19,6 +19,15 @@ export function StatusBadge({ value, kind }: { value: string; kind?: StatusKind 
     return <Badge label={value} type={BADGE_TYPES[kind ?? statusKind(value)]} />;
 }
 
+/** A wrapping row of badges and links, e.g. at the top of a detail dialog. */
+export const BadgeRow = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${variables.spacingSmall};
+    align-items: center;
+    margin: 0 0 ${variables.spacingMedium};
+`;
+
 const Kpis = styled.div`
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

@@ -421,6 +421,8 @@ function scriptPopulatedSlotName(node, tag, children) {
     // Live counters ("0 visible", "(0)") are always script-maintained, even
     // when their static markup holds a placeholder number.
     if (/Count$/.test(id)) return id;
+    // Hints the script shows or hides next to controls this extraction drops.
+    if (hasClass(node, 'calc-export-hint')) return id;
     if (hasText(children)) return null;
     return id;
 }

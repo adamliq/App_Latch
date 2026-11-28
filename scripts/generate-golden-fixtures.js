@@ -185,6 +185,114 @@ function assuranceRecords() {
     );
 }
 
+/** Deterministic pseudo-random numbers (mulberry32), so fixtures are reproducible. */
+function seededRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/** A fake `document` whose elements just hold a value and the text the code writes to them. */
+function fakeDocument() {
+    const elements = new Map();
+    return {
+        elements,
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, { value: '', textContent: '' });
+            return elements.get(id);
+        },
+    };
+}
+
+function viabilityCalculator() {
+    const calculator = JSON.parse(
+        fs.readFileSync(path.join(__dirname, '..', 'packages', 'latch', 'src', 'data', 'generated', 'viability-calculator.json'), 'utf8')
+    );
+    const allQuestions = (section) => [...section.questions, ...(section.subsections || []).flatMap(allQuestions)];
+    const questions = calculator.sections.flatMap(allQuestions);
+    const outputIds = [
+        ...calculator.scoreOutputs,
+        ...calculator.sections.flatMap((section) => (section.subsections || []).flatMap((sub) => sub.outputs)),
+    ].flatMap((output) => [output.id, output.noteId].filter(Boolean));
+
+    const document = fakeDocument();
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'buildCalculatorResult',
+            'updateCalculatorOutputs',
+            'calculatorConditions',
+            'calculatorPrimaryIssue',
+            'calculatorSummaryNextStep',
+            'calculatorScoreBand',
+            'calculatorRadarRiskScore',
+            'calculatorRadarEngineeringScore',
+            'calculatorRadarBand',
+        ]),
+        { document }
+    );
+
+    const scenario = (name, answers) => {
+        document.elements.clear();
+        Object.entries(answers).forEach(([id, value]) => {
+            document.getElementById(id).value = value;
+        });
+        const result = fns.buildCalculatorResult();
+        fns.updateCalculatorOutputs();
+        return {
+            name,
+            answers,
+            result,
+            conditions: fns.calculatorConditions(result),
+            primaryIssue: fns.calculatorPrimaryIssue(result),
+            summaryNextStep: fns.calculatorSummaryNextStep(result),
+            scoreBands: [result.securityValue, result.technicalReadiness, result.operationalAssurance].map(fns.calculatorScoreBand),
+            radar: {
+                supportability: fns.calculatorRadarRiskScore(result.supportabilityRating),
+                engineering: fns.calculatorRadarEngineeringScore(result.engineeringComplexityRating),
+                bands: [0, 25, 40, 59, 60, 79, 80, 100].map(fns.calculatorRadarBand),
+            },
+            outputs: Object.fromEntries(outputIds.map((id) => [id, document.getElementById(id).textContent])),
+        };
+    };
+    const details = { calcPlatform: 'Acme SaaS', calcDataSource: 'Audit log', calcOwner: 'Identity team', calcPattern: 'LP-007-SC' };
+    const answersFrom = (pick) => ({ ...details, ...Object.fromEntries(questions.map((q, i) => [q.id, pick(q, i)])) });
+    const nonNa = (q) => q.options.filter((o) => o.value !== 'na');
+
+    const cases = [
+        scenario('typical', answersFrom((q) => q.typical ?? q.options[0].value)),
+        scenario('best', answersFrom((q) => q.options[0].value)),
+        scenario('worst', answersFrom((q) => nonNa(q)[nonNa(q).length - 1].value)),
+        scenario('all N/A where offered', answersFrom((q) => (q.options.some((o) => o.value === 'na') ? 'na' : q.options[0].value))),
+        scenario('blank details', { ...answersFrom((q) => q.typical ?? q.options[0].value), calcPlatform: '', calcDataSource: '', calcOwner: '', calcPattern: '' }),
+    ];
+    const random = seededRandom(20261128);
+    for (let i = 0; i < 25; i += 1) {
+        // Bias half the runs towards strong answers so the "proceed" decisions are exercised too.
+        const strength = i % 2 === 0 ? 0.95 : 0;
+        cases.push(
+            scenario(
+                `random ${i + 1}`,
+                answersFrom((q) => {
+                    const options = random() < strength ? q.options.slice(0, 2) : q.options;
+                    return options[Math.floor(random() * options.length)].value;
+                })
+            )
+        );
+    }
+    const decisions = {};
+    cases.forEach((c) => {
+        decisions[c.result.decision] = (decisions[c.result.decision] || 0) + 1;
+    });
+    console.log('viability decisions covered:', JSON.stringify(decisions));
+    write('upstream-viability', cases);
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
+viabilityCalculator();

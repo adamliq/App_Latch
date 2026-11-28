@@ -12,7 +12,7 @@ import { renderDefinitionRows } from '../components/DefinitionRows';
 import FilterableTable from '../components/FilterableTable';
 import type { TableColumn, TableFilter } from '../components/FilterableTable';
 import { InternalLink } from '../components/RichContent';
-import { KpiCards, ScoreBar, StatusBadge } from '../components/StatusDisplay';
+import { BadgeRow, KpiCards, ScoreBar, StatusBadge } from '../components/StatusDisplay';
 import StaticContentPage from './StaticContentPage';
 import {
     assuranceKpis,
@@ -345,10 +345,12 @@ function Lifecycle({ record }: { record: AssuranceRecord }): React.JSX.Element {
 function RecordDetail({ record }: { record: AssuranceRecord }): React.JSX.Element {
     return (
         <div>
-            <P>
-                <StatusBadge value={record.health} /> <StatusBadge value={record.assurance} /> <StatusBadge value={record.status} />{' '}
+            <BadgeRow>
+                <StatusBadge value={record.health} />
+                <StatusBadge value={record.assurance} />
+                <StatusBadge value={record.status} />
                 <InternalLink to={`/taxonomy?code=${encodeURIComponent(record.component.code)}`}>Open in taxonomy</InternalLink>
-            </P>
+            </BadgeRow>
             <TabLayout defaultActivePanelId="overview">
                 <TabLayout.Panel label="Overview" panelId="overview">
                     <Overview record={record} />

@@ -76,6 +76,7 @@ const SocMetricsPage = lazy(() => import('./pages/SocMetricsPage'));
 const RolesPage = lazy(() => import('./pages/RolesPage'));
 const ObjectTaxonomyPage = lazy(() => import('./pages/ObjectTaxonomyPage'));
 const AssurancePage = lazy(() => import('./pages/AssurancePage'));
+const ViabilityPage = lazy(() => import('./pages/ViabilityPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -87,6 +88,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 export const appRoutes: AppRoute[] = [
     route('info', 'Home', null, HomePage),
 
+    route('viability', 'Viability assessment', 'assess', ViabilityPage),
     route('assessments', 'Assessment hub', 'assess', staticPage('assessments')),
     route('assurance', 'Data source assurance', 'assess', AssurancePage),
 

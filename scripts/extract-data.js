@@ -42,6 +42,100 @@ const SIMPLE_OUTPUTS = [
     ['restmap-capability-rules.json', 'RESTMAP_CAPABILITY_RULES'],
 ];
 
+const clean = (text) => (text || '').replace(/\s+/g, ' ').trim();
+const childElements = (node) => (node.childNodes || []).filter((child) => child.tagName);
+const directChild = (node, predicate) => childElements(node).find(predicate);
+
+/** A labelled <select> as a question: id, label, help text, typical answer and options (without the blank one). */
+function selectQuestion(select, field) {
+    const label = upstream.findFirst(field, (n) => n.tagName === 'label');
+    const help = upstream.findFirst(field, (n) => upstream.hasClass(n, 'calc-help'));
+    const options = upstream
+        .findAll(select, (n) => n.tagName === 'option')
+        .map((option) => ({ value: upstream.attr(option, 'value') ?? '', label: clean(upstream.textContent(option)) }));
+    const blank = options.find((option) => option.value === '');
+    const question = {
+        id: upstream.attr(select, 'id'),
+        label: clean(label && upstream.textContent(label)),
+        options: options.filter((option) => option.value !== ''),
+    };
+    if (blank) question.placeholder = blank.label;
+    if (help) question.help = clean(upstream.textContent(help));
+    const typical = upstream.attr(select, 'data-typical');
+    if (typical !== undefined) question.typical = typical;
+    return question;
+}
+
+/** A calculated output: its label, the output and note element ids, and their initial texts. */
+function calcOutput(field) {
+    const label = upstream.findFirst(field, (n) => n.tagName === 'label');
+    const out = upstream.findFirst(field, (n) => upstream.hasClass(n, 'calc-output'));
+    const note = upstream.findFirst(field, (n) => upstream.hasClass(n, 'calc-readiness-note'));
+    return {
+        id: upstream.attr(out, 'id'),
+        label: clean(label && upstream.textContent(label)),
+        initial: clean(upstream.textContent(out)),
+        noteId: note ? upstream.attr(note, 'id') : undefined,
+        noteInitial: note ? clean(upstream.textContent(note)) : undefined,
+    };
+}
+
+/** The questions and calculated outputs directly inside one calculator section body. */
+function sectionContents(body) {
+    const fields = upstream.findAll(body, (n) => upstream.hasClass(n, 'calc-field'));
+    const nested = upstream.findAll(body, (n) => upstream.hasClass(n, 'calc-nested-complexity-section'));
+    const inNested = (field) => nested.some((section) => upstream.findFirst(section, (n) => n === field));
+    const own = fields.filter((field) => !inNested(field));
+    return {
+        questions: own
+            .map((field) => [field, upstream.findFirst(field, (n) => n.tagName === 'select')])
+            .filter(([, select]) => select)
+            .map(([field, select]) => selectQuestion(select, field)),
+        outputs: own.filter((field) => upstream.findFirst(field, (n) => upstream.hasClass(n, 'calc-output'))).map(calcOutput),
+    };
+}
+
+function calcSection(details) {
+    const summary = directChild(details, (n) => n.tagName === 'summary');
+    const [title, meta] = childElements(summary).map((n) => clean(upstream.textContent(n)));
+    const body = directChild(details, (n) => n.tagName === 'fieldset');
+    const intro = directChild(body, (n) => upstream.hasClass(n, 'calc-section-intro'));
+    const section = { title, meta, intro: clean(upstream.textContent(intro)), ...sectionContents(body) };
+    const group = upstream.findFirst(body, (n) => upstream.hasClass(n, 'calc-complexity-group'));
+    if (group) {
+        const groupIntro = directChild(group, (n) => upstream.hasClass(n, 'calc-section-intro'));
+        section.groupIntro = clean(upstream.textContent(groupIntro));
+        section.subsections = childElements(group)
+            .filter((n) => upstream.hasClass(n, 'calc-nested-complexity-section'))
+            .map(calcSection);
+    }
+    return section;
+}
+
+/**
+ * The viability calculator's form, as data: the free-text details, the
+ * calculated score outputs, and the question sections (with the technical
+ * readiness section's nested complexity sub-sections). The scoring itself is
+ * ported in services/viabilityService.ts and tested against the upstream code.
+ */
+function extractViabilityCalculator() {
+    const form = upstream.getElementById('viabilityCalculatorForm');
+    const topFields = childElements(form).filter((n) => upstream.hasClass(n, 'calc-field'));
+    const details = topFields
+        .map((field) => upstream.findFirst(field, (n) => n.tagName === 'input'))
+        .filter(Boolean)
+        .map((input) => {
+            const label = upstream.findFirst(form, (n) => n.tagName === 'label' && upstream.attr(n, 'for') === upstream.attr(input, 'id'));
+            return { id: upstream.attr(input, 'id'), label: clean(upstream.textContent(label)), defaultValue: upstream.attr(input, 'value') || '' };
+        });
+    const patternField = topFields.find((field) => upstream.findFirst(field, (n) => n.tagName === 'select'));
+    const pattern = selectQuestion(upstream.findFirst(patternField, (n) => n.tagName === 'select'), patternField);
+    delete pattern.options;
+    const scoreOutputs = topFields.filter((field) => upstream.findFirst(field, (n) => upstream.hasClass(n, 'calc-output'))).map(calcOutput);
+    const sections = childElements(form).filter((n) => n.tagName === 'details' && upstream.hasClass(n, 'calc-question-section')).map(calcSection);
+    return { details, pattern, scoreOutputs, sections };
+}
+
 function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -94,6 +188,12 @@ function main() {
     const sot = upstream.evaluateBindings(['SOT_DOMAINS', 'SOT_OBJECTS', 'SOT_TREE']);
     writeJson('object-taxonomy.json', { domains: sot.SOT_DOMAINS, tree: sot.SOT_TREE, objects: sot.SOT_OBJECTS });
     console.log(`object-taxonomy.json: ${sot.SOT_OBJECTS.length} objects`);
+
+    const calculator = extractViabilityCalculator();
+    writeJson('viability-calculator.json', calculator);
+    const questionCount = (section) =>
+        section.questions.length + (section.subsections || []).reduce((sum, sub) => sum + questionCount(sub), 0);
+    console.log(`viability-calculator.json: ${calculator.sections.map(questionCount).join(' + ')} questions`);
 
     console.log('Done.');
 }

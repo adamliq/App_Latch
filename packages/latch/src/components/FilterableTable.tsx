@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Button from '@splunk/react-ui/Button';
 import ControlGroup from '@splunk/react-ui/ControlGroup';
@@ -62,6 +62,10 @@ interface FilterableTableProps<T> {
     };
     /** Enables an "Export CSV" button for the currently visible (filtered) rows. */
     exportFileName?: string;
+    /** Columns written by the export (defaults to the table's columns). */
+    exportColumns?: Array<{ label: string; value: (row: T) => string | number }>;
+    /** Called with the rows that match the current search and filters, whenever they change. */
+    onVisibleRowsChange?: (rows: T[]) => void;
     /** Initial filter values, e.g. from a deep link (uncontrolled use). */
     initialFilters?: FilterState;
     initialQuery?: string;
@@ -123,6 +127,8 @@ function FilterableTable<T>({
     pageSize = 25,
     detail,
     exportFileName,
+    exportColumns,
+    onVisibleRowsChange,
     initialFilters = {},
     initialQuery = '',
     filterState,
@@ -212,15 +218,21 @@ function FilterableTable<T>({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searched, filters, filterValues, sort, columns, rowIndex]);
 
+    useEffect(() => {
+        onVisibleRowsChange?.(filtered);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filtered]);
+
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
     const currentPage = Math.min(page, totalPages);
     const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const hasActiveFilters = query.trim() !== '' || Object.values(filterValues).some(Boolean);
 
     const exportCsv = () => {
+        const written = exportColumns ?? columns;
         const csv = toCsv(
-            columns.map((column) => column.label),
-            filtered.map((row) => columns.map((column) => column.value(row)))
+            written.map((column) => column.label),
+            filtered.map((row) => written.map((column) => column.value(row)))
         );
         downloadFile(`${safeFileName(exportFileName ?? noun)}.csv`, csv);
     };

@@ -31,7 +31,6 @@ const NOT_YET_PORTED: string[] = [
     '/ports-matrix',
     '/s3-calculator',
     '/sizing-calculator',
-    '/viability',
 ];
 
 interface LinkTarget {
