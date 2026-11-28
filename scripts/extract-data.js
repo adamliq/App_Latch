@@ -89,6 +89,12 @@ function main() {
     });
     console.log(`roles.json: ${roles.rolesTableData.length} rows`);
 
+    // Splunk object taxonomy: domains, the domain -> class -> subclass tree,
+    // and the catalogued objects.
+    const sot = upstream.evaluateBindings(['SOT_DOMAINS', 'SOT_OBJECTS', 'SOT_TREE']);
+    writeJson('object-taxonomy.json', { domains: sot.SOT_DOMAINS, tree: sot.SOT_TREE, objects: sot.SOT_OBJECTS });
+    console.log(`object-taxonomy.json: ${sot.SOT_OBJECTS.length} objects`);
+
     console.log('Done.');
 }
 

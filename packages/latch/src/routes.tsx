@@ -74,6 +74,7 @@ const RestApiPage = lazy(() => import('./pages/RestApiPage'));
 const CisaQuestionsPage = lazy(() => import('./pages/CisaQuestionsPage'));
 const SocMetricsPage = lazy(() => import('./pages/SocMetricsPage'));
 const RolesPage = lazy(() => import('./pages/RolesPage'));
+const ObjectTaxonomyPage = lazy(() => import('./pages/ObjectTaxonomyPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -92,6 +93,7 @@ export const appRoutes: AppRoute[] = [
     route('health', 'Health checks', 'patterns', HealthChecksPage),
 
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
+    route('objectTaxonomy', 'Splunk object taxonomy', 'taxonomies', ObjectTaxonomyPage),
 
     route('metrics', 'SOC metrics', 'coverage', SocMetricsPage),
 

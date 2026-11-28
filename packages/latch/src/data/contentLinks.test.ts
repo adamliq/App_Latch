@@ -27,7 +27,6 @@ const NOT_YET_PORTED: string[] = [
     '/assurance',
     '/config-files',
     '/log-assessment-lifecycle',
-    '/object-taxonomy',
     '/onboarding-flow',
     '/pattern-advisor',
     '/ports-matrix',
