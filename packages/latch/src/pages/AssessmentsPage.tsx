@@ -173,7 +173,7 @@ function FormField({
             <ControlGroup label={field.label} labelPosition="top" help={field.help}>
                 {control}
             </ControlGroup>
-            {field.kind === 'textarea' && field.placeholder && <Example aria-label={`${field.label}: example`}>{field.placeholder}</Example>}
+            {field.kind === 'textarea' && field.placeholder && <Example>{field.placeholder}</Example>}
         </div>
     );
 }

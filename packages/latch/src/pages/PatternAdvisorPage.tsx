@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Button from '@splunk/react-ui/Button';
 import CollapsiblePanel from '@splunk/react-ui/CollapsiblePanel';
@@ -468,6 +468,14 @@ function PatternAdvisorPage(): React.JSX.Element {
     const [result, setResult] = useState<AdvisorRecommendation | null>(null);
     const [compareIds, setCompareIds] = useState<string[]>(['', '', '']);
     const [compared, setCompared] = useState<string[]>([]);
+    const resultRef = useRef<HTMLDivElement>(null);
+
+    // Bring a new recommendation into view (below the form on narrow screens) and focus it.
+    useEffect(() => {
+        if (!result) return;
+        resultRef.current?.scrollIntoView?.({ block: 'start' });
+        resultRef.current?.focus();
+    }, [result]);
 
     return (
         <StaticContentPage pageKey="refLoggingPatternAdvisor" title="Logging pattern advisor" bodyFilter={() => false}>
@@ -514,7 +522,7 @@ function PatternAdvisorPage(): React.JSX.Element {
                         </Actions>
                     </form>
                 </Card>
-                <div aria-live="polite">
+                <div ref={resultRef} tabIndex={-1}>
                     {result ? (
                         <Recommendation rec={result} />
                     ) : (

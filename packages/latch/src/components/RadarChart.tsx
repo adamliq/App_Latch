@@ -16,6 +16,8 @@ export interface RadarAxis {
 }
 
 const GRID_LEVELS = [25, 50, 75, 100];
+/** Room around the chart for the axis labels. */
+const PAD = 48;
 
 const Panel = styled.div`
     display: flex;
@@ -104,7 +106,7 @@ function RadarChart({
     const pointList = (points: Array<{ x: number; y: number }>) => points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     return (
         <Panel>
-            <Svg viewBox={`0 0 ${size} ${size}`} style={{ maxWidth: size }} role="img" aria-label={ariaLabel}>
+            <Svg viewBox={`${-PAD} ${-PAD / 2} ${size + 2 * PAD} ${size + PAD}`} style={{ maxWidth: size + 2 * PAD }} role="img" aria-label={ariaLabel}>
                 {GRID_LEVELS.map((level) => (
                     <polygon key={level} className="grid" points={pointList(axes.map((_a, i) => point(level, i)))} />
                 ))}
