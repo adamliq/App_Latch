@@ -294,6 +294,37 @@ function main() {
     );
     console.log(`log-assessment-lifecycle.json: ${lal.LAL_LAYERS.length} layers, ${lal.LAL_DOMAINS.length} domains`);
 
+    // Logging pattern advisor: its ten questions (from the upstream form), the
+    // destination-specific pattern catalogue it scores (derived upstream from the
+    // taxonomy) and the source-to-pattern map.
+    const advisorForm = upstream.getElementById('advisorForm');
+    const advisorQuestions = upstream
+        .findAll(advisorForm, (n) => upstream.hasClass(n, 'advisor-question'))
+        .map((field) => {
+            const select = upstream.findFirst(field, (n) => n.tagName === 'select');
+            const label = upstream.findFirst(field, (n) => n.tagName === 'label');
+            const help = upstream.findFirst(field, (n) => n.tagName === 'small');
+            const question = {
+                id: upstream.attr(select, 'id'),
+                label: clean(upstream.textContent(label)).replace(/^\d+\.\s*/, ''),
+                options: upstream
+                    .findAll(select, (n) => n.tagName === 'option')
+                    .map((o) => ({ value: upstream.attr(o, 'value'), label: clean(upstream.textContent(o)) })),
+            };
+            if (help) question.help = clean(upstream.textContent(help));
+            return question;
+        });
+    const advisor = upstream.evaluateBindings(
+        upstream.dependencyClosure(['loggingPatternCatalogue', 'sourcePatternMap', 'baseSourceLabels'])
+    );
+    writeJson('advisor.json', {
+        questions: advisorQuestions,
+        catalogue: advisor.loggingPatternCatalogue,
+        sourcePatternMap: advisor.sourcePatternMap,
+        baseSourceLabels: advisor.baseSourceLabels,
+    });
+    console.log(`advisor.json: ${advisorQuestions.length} questions, ${advisor.loggingPatternCatalogue.length} patterns`);
+
     const calculator = extractViabilityCalculator();
     writeJson('viability-calculator.json', calculator);
     const questionCount = (section) =>

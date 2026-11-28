@@ -530,9 +530,105 @@ function confMerge() {
     write('upstream-conf-merge', { cases, ordinals: ordinals.map((n) => [n, fns.ordinalSuffix(n)]) });
 }
 
+function patternAdvisor() {
+    const advisorData = JSON.parse(
+        fs.readFileSync(path.join(__dirname, '..', 'packages', 'latch', 'src', 'data', 'generated', 'advisor.json'), 'utf8')
+    );
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'scoreLoggingPatterns',
+            'confidenceFor',
+            'findCompanionPattern',
+            'findProcessingOverlay',
+            'resultWarning',
+            'implementationItems',
+            'advisorSecurityZoneItems',
+        ])
+    );
+    const keys = {
+        advisorDestination: 'destination',
+        advisorSource: 'source',
+        advisorAppSupport: 'appSupport',
+        advisorPushCapability: 'pushCapability',
+        advisorRuntime: 'runtime',
+        advisorConnectivity: 'connectivity',
+        advisorCollector: 'collector',
+        advisorAgent: 'agent',
+        advisorProcessing: 'processing',
+        advisorLatency: 'latency',
+    };
+    const options = Object.fromEntries(advisorData.questions.map((q) => [keys[q.id], q.options.map((o) => o.value)]));
+    const defaults = Object.fromEntries(Object.entries(options).map(([k, values]) => [k, values[0]]));
+    const scenario = (answers) => {
+        const scored = fns.scoreLoggingPatterns(answers);
+        const primary = scored[0].pattern;
+        const companion = fns.findCompanionPattern(answers, primary);
+        const overlay = fns.findProcessingOverlay(answers, primary);
+        return {
+            answers,
+            ranking: scored.map((item) => [item.pattern.id, item.score]),
+            topReasons: scored.slice(0, 4).map((item) => item.reasons),
+            confidence: fns.confidenceFor(scored),
+            companion: companion ? companion.id : null,
+            overlay: overlay ? overlay.id : null,
+            warning: fns.resultWarning(answers, primary),
+            implementation: fns.implementationItems(primary),
+            securityZone: fns.advisorSecurityZoneItems(primary),
+        };
+    };
+    const cases = [];
+    // Every source for each destination with otherwise-default answers...
+    options.destination.forEach((destination) =>
+        options.source.forEach((source) => cases.push(scenario({ ...defaults, destination, source })))
+    );
+    // ...then random combinations.
+    const random = seededRandom(424242);
+    const pick = (values) => values[Math.floor(random() * values.length)];
+    for (let i = 0; i < 120; i += 1) {
+        cases.push(scenario(Object.fromEntries(Object.entries(options).map(([k, values]) => [k, pick(values)]))));
+    }
+    const primaries = new Set(cases.map((c) => c.ranking[0][0]));
+    console.log(`advisor: ${cases.length} scenarios, ${primaries.size} distinct recommendations`);
+    write('upstream-advisor', cases);
+
+    // Per-pattern metrics shown with a recommendation and in the pattern comparison.
+    const metrics = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'loggingPatternCatalogue',
+            'implementationComplexityScore',
+            'implementationComplexityTier',
+            'configFootprintScore',
+            'configFootprintTier',
+            'radarAxisScores',
+            'radarAxisNote',
+            'radarHasScores',
+            'flowSchemaRowsForPattern',
+        ])
+    );
+    write(
+        'upstream-advisor-metrics',
+        metrics.loggingPatternCatalogue.map((pattern) => {
+            const complexity = metrics.implementationComplexityScore(pattern);
+            const footprint = metrics.configFootprintScore(pattern);
+            return {
+                id: pattern.id,
+                complexity,
+                complexityTier: metrics.implementationComplexityTier(complexity.score),
+                footprint,
+                footprintTier: metrics.configFootprintTier(footprint),
+                radar: metrics.radarAxisScores(pattern),
+                radarNotes: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => metrics.radarAxisNote(pattern, i)),
+                radarComplete: metrics.radarHasScores(pattern),
+                flows: metrics.flowSchemaRowsForPattern(pattern.id).map((row) => row.id),
+            };
+        })
+    );
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
 viabilityCalculator();
 confChecker();
 confMerge();
+patternAdvisor();

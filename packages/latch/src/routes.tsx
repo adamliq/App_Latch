@@ -81,6 +81,7 @@ const ConfigFilesPage = lazy(() => import('./pages/ConfigFilesPage'));
 const PortsMatrixPage = lazy(() => import('./pages/PortsMatrixPage'));
 const LifecyclePage = lazy(() => import('./pages/LifecyclePage'));
 const OnboardingFlowPage = lazy(() => import('./pages/OnboardingFlowPage'));
+const PatternAdvisorPage = lazy(() => import('./pages/PatternAdvisorPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -97,6 +98,7 @@ export const appRoutes: AppRoute[] = [
     route('assurance', 'Data source assurance', 'assess', AssurancePage),
     route('onboarding', 'Onboarding flow', 'assess', OnboardingFlowPage),
 
+    route('refLoggingPatternAdvisor', 'Logging pattern advisor', 'patterns', PatternAdvisorPage),
     route('patterns', 'Logging patterns', 'patterns', LoggingPatternsPage),
     route('catalogue', 'Data source catalogue', 'patterns', SourceCataloguePage),
     route('health', 'Health checks', 'patterns', HealthChecksPage),

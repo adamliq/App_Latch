@@ -60,7 +60,10 @@ function membership(edges: Record<string, Array<[string, string]>>, ids: string[
 export const patternsByFlow = membership(data.patternEdges, loggingPatternIds);
 export const topologiesByFlow = membership(data.topologyEdges, topologyIds);
 
-export const flowsForPattern = (patternId: string): PortFlow[] => {
-    const ids = new Set(flowIdsForEdges(data.patternEdges[patternId] || []));
-    return portFlows.filter((flow) => ids.has(flow.id));
-};
+const flowById = new Map(portFlows.map((flow) => [flow.id, flow]));
+
+/** The flows a logging pattern needs, in its edge order (upstream flowSchemaRowsForPattern). */
+export const flowsForPattern = (patternId: string): PortFlow[] =>
+    flowIdsForEdges(data.patternEdges[patternId] || [])
+        .map((id) => flowById.get(id))
+        .filter((flow): flow is PortFlow => Boolean(flow));

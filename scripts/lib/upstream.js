@@ -117,11 +117,10 @@ function topLevelBindings() {
             } else if (statement.type === 'FunctionDeclaration' || statement.type === 'ClassDeclaration') {
                 cachedBindings.set(statement.id.name, { ...record, kind: statement.type });
             } else if (statement.type === 'ExpressionStatement') {
-                const target = mutatedIdentifier(statement.expression);
-                if (target) {
+                mutatedIdentifiers(statement.expression).forEach((target) => {
                     if (!cachedMutations.has(target)) cachedMutations.set(target, []);
                     cachedMutations.get(target).push(record);
-                }
+                });
             }
         });
     }
@@ -151,6 +150,44 @@ function mutatedIdentifier(expression) {
         return expression.left.object.name;
     }
     return null;
+}
+
+/**
+ * Identifiers a top-level expression statement fills in: the direct forms
+ * above, plus the index-building idiom `A.forEach(x => { B[key] = ... })`
+ * (e.g. portsFlowIdByEdgeKey), so replaying B includes the loop that fills it.
+ */
+function mutatedIdentifiers(expression) {
+    const direct = mutatedIdentifier(expression);
+    if (direct) return [direct];
+    const targets = new Set();
+    if (
+        expression.type === 'CallExpression' &&
+        expression.callee.type === 'MemberExpression' &&
+        expression.callee.object.type === 'Identifier' &&
+        expression.callee.property.name === 'forEach'
+    ) {
+        const callback = expression.arguments[0];
+        const visit = (node) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) {
+                node.forEach(visit);
+                return;
+            }
+            if (
+                node.type === 'AssignmentExpression' &&
+                node.left.type === 'MemberExpression' &&
+                node.left.object.type === 'Identifier'
+            ) {
+                targets.add(node.left.object.name);
+            }
+            Object.entries(node).forEach(([key, child]) => {
+                if (!['loc', 'start', 'end', 'extra'].includes(key)) visit(child);
+            });
+        };
+        if (callback && /FunctionExpression$/.test(callback.type)) visit(callback.body);
+    }
+    return [...targets];
 }
 
 function mutationsOf(name) {
