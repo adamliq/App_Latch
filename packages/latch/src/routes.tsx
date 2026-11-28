@@ -82,6 +82,7 @@ const PortsMatrixPage = lazy(() => import('./pages/PortsMatrixPage'));
 const LifecyclePage = lazy(() => import('./pages/LifecyclePage'));
 const OnboardingFlowPage = lazy(() => import('./pages/OnboardingFlowPage'));
 const PatternAdvisorPage = lazy(() => import('./pages/PatternAdvisorPage'));
+const SizingCalculatorPage = lazy(() => import('./pages/SizingCalculatorPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -102,6 +103,8 @@ export const appRoutes: AppRoute[] = [
     route('patterns', 'Logging patterns', 'patterns', LoggingPatternsPage),
     route('catalogue', 'Data source catalogue', 'patterns', SourceCataloguePage),
     route('health', 'Health checks', 'patterns', HealthChecksPage),
+
+    route('sizing', 'Index sizing', 'calculators', SizingCalculatorPage),
 
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
     route('objectTaxonomy', 'Splunk object taxonomy', 'taxonomies', ObjectTaxonomyPage),

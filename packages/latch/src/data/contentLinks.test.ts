@@ -25,7 +25,6 @@ const NOT_YET_PORTED: string[] = [
     '/assessments/log-format-quality',
     '/assessments/timestamp-quality',
     '/s3-calculator',
-    '/sizing-calculator',
 ];
 
 interface LinkTarget {
