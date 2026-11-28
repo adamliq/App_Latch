@@ -138,5 +138,53 @@ function rolesAudit() {
     write('upstream-roles-audit', { cases });
 }
 
+function assuranceRecords() {
+    const names = [
+        'nodes',
+        'assuranceInstances',
+        'assuranceComponentNodes',
+        'assuranceResultNodes',
+        'assuranceCimNodes',
+        'assuranceDetectionNodes',
+        'assuranceDependencyNodes',
+        'assuranceOnboardingNodes',
+        'assuranceStanzaNodes',
+        'assuranceCollectorNodes',
+        'assuranceAppNodes',
+        'assurancePlatformNodes',
+        'assuranceAppAliasMap',
+        'assuranceValue',
+        'assuranceHealthRollup',
+        'assuranceAppFor',
+        'assuranceRecordFromComponent',
+        'assuranceRecords',
+    ];
+    const { assuranceRecords: records } = upstream.evaluateBindings(names);
+    const code = (node) => (node ? node.code : null);
+    write(
+        'upstream-assurance',
+        records.map((r) => ({
+            id: r.id,
+            component: code(r.component),
+            results: r.results.map(code),
+            cim: code(r.cim),
+            detection: code(r.detection),
+            dependencies: r.dependencies.map(code),
+            stanzas: r.stanzas.map(code),
+            platform: code(r.platform),
+            app: code(r.app),
+            collectors: r.collectors.map(code),
+            onboarding: r.onboarding.map(code),
+            health: r.health,
+            assurance: r.assurance,
+            cimScore: r.cimScore,
+            detectionScore: r.detectionScore,
+            tickets: r.tickets,
+            lastEvent: r.lastEvent,
+        }))
+    );
+}
+
 restApiRequests();
 rolesAudit();
+assuranceRecords();

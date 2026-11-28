@@ -43,8 +43,21 @@ export function richElementId(id: string): string {
     return `${RICH_ID_PREFIX}${id}`;
 }
 
+/**
+ * Splits an in-app target such as `/roles?capability=x` into the pathname and
+ * search the router expects, appending a `section` anchor parameter if given.
+ */
+export function internalTarget(to: string, section?: string): { pathname: string; search: string } {
+    const queryStart = to.indexOf('?');
+    const pathname = queryStart === -1 ? to : to.slice(0, queryStart);
+    let query = queryStart === -1 ? '' : to.slice(queryStart + 1);
+    if (section) query = `${query ? `${query}&` : ''}section=${encodeURIComponent(section)}`;
+    return { pathname, search: query ? `?${query}` : '' };
+}
+
 export function sectionHref(to: string, section?: string): string {
-    return `#${to}${section ? `?section=${encodeURIComponent(section)}` : ''}`;
+    const { pathname, search } = internalTarget(to, section);
+    return `#${pathname}${search}`;
 }
 
 function isProps(value: unknown): value is RichProps {
@@ -151,7 +164,7 @@ export function InternalLink({ to, section, children }: InternalLinkProps): Reac
             onClick={(event: React.MouseEvent) => {
                 if (!isPlainLeftClick(event)) return;
                 event.preventDefault();
-                navigate({ pathname: to, search: section ? `?section=${encodeURIComponent(section)}` : '' });
+                navigate(internalTarget(to, section));
             }}
         >
             {children}

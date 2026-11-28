@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import Text from '@splunk/react-ui/Text';
@@ -18,6 +19,7 @@ import { variables } from '@splunk/themes';
 import { healthCheckRows } from '../services/healthCheckService';
 import type { HealthCheckRow } from '../types/healthCheck';
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import { InternalLink } from '../components/RichContent';
 
 const Toolbar = styled.div`
     display: flex;
@@ -43,13 +45,32 @@ const priorities: string[] = [...new Set(healthCheckRows.map((row) => row.priori
 );
 
 function HealthChecksPage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const testParam = searchParams.get('test') ?? '';
+    const linkedRow = useMemo(() => healthCheckRows.find((row) => row.testId === testParam) ?? null, [testParam]);
+    const [query, setQuery] = useState(linkedRow ? linkedRow.testId : '');
     const [inputType, setInputType] = useState('');
     const [category, setCategory] = useState('');
     const [priority, setPriority] = useState('');
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<HealthCheckRow | null>(null);
     const detailTriggerRef = useRef<HTMLElement | null>(null);
+
+    // Deep link (#/health?test=<Test ID>): show that test and open its details.
+    useEffect(() => {
+        if (!linkedRow) return;
+        setQuery(linkedRow.testId);
+        setInputType('');
+        setCategory('');
+        setPriority('');
+        setPage(1);
+        setSelected(linkedRow);
+    }, [linkedRow]);
+
+    const closeDetail = () => {
+        setSelected(null);
+        if (testParam) setSearchParams({}, { replace: true });
+    };
 
     const filtered = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -189,7 +210,7 @@ function HealthChecksPage(): React.JSX.Element {
             {selected && (
                 <Modal
                     open
-                    onRequestClose={() => setSelected(null)}
+                    onRequestClose={closeDetail}
                     returnFocus={detailTriggerRef}
                     style={{ width: '680px' }}
                 >
@@ -232,6 +253,11 @@ function HealthChecksPage(): React.JSX.Element {
                                     : []),
                             ])}
                         </DefinitionList>
+                        <P>
+                            <InternalLink to={`/taxonomy?code=${encodeURIComponent(selected.nodeCode)}`}>
+                                Open in taxonomy
+                            </InternalLink>
+                        </P>
                     </Modal.Body>
                 </Modal>
             )}

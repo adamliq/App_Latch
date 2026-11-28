@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
-import RichContent, { richText } from './RichContent';
+import RichContent, { internalTarget, richText } from './RichContent';
 import type { RichNode } from '../types/richContent';
 
 function LocationProbe(): React.JSX.Element {
@@ -84,5 +84,14 @@ describe('RichContent', () => {
 
     it('extracts plain text for search indexes', () => {
         expect(richText([['p', 'A ', ['strong', { className: 'x' }, 'bold']], ' move'])).toBe('A bold move');
+    });
+});
+
+describe('internalTarget', () => {
+    it('splits a query string off the pathname and appends a section anchor', () => {
+        expect(internalTarget('/roles?capability=x')).toEqual({ pathname: '/roles', search: '?capability=x' });
+        expect(internalTarget('/reference/a', 'b c')).toEqual({ pathname: '/reference/a', search: '?section=b%20c' });
+        expect(internalTarget('/health?test=T1', 's')).toEqual({ pathname: '/health', search: '?test=T1&section=s' });
+        expect(internalTarget('/')).toEqual({ pathname: '/', search: '' });
     });
 });

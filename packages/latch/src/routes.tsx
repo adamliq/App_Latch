@@ -75,6 +75,7 @@ const CisaQuestionsPage = lazy(() => import('./pages/CisaQuestionsPage'));
 const SocMetricsPage = lazy(() => import('./pages/SocMetricsPage'));
 const RolesPage = lazy(() => import('./pages/RolesPage'));
 const ObjectTaxonomyPage = lazy(() => import('./pages/ObjectTaxonomyPage'));
+const AssurancePage = lazy(() => import('./pages/AssurancePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -87,6 +88,7 @@ export const appRoutes: AppRoute[] = [
     route('info', 'Home', null, HomePage),
 
     route('assessments', 'Assessment hub', 'assess', staticPage('assessments')),
+    route('assurance', 'Data source assurance', 'assess', AssurancePage),
 
     route('patterns', 'Logging patterns', 'patterns', LoggingPatternsPage),
     route('catalogue', 'Data source catalogue', 'patterns', SourceCataloguePage),

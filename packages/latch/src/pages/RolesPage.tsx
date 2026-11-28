@@ -105,6 +105,7 @@ function RolesPage(): React.JSX.Element {
                         </TabLayout.Panel>
                     </TabLayout>
                 ),
+                rolesUnassignedCount: String(unassignedCapabilities.length),
                 rolesUnassignedBody: (
                     <Table stripeRows>
                         <Table.Head>

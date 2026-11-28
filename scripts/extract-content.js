@@ -417,7 +417,11 @@ function scriptPopulatedSlotName(node, tag, children) {
         return null;
     }
     const id = attr(node, 'id');
-    if (!id || VOID_LIKE_TAGS.has(tag) || hasText(children)) return null;
+    if (!id || VOID_LIKE_TAGS.has(tag)) return null;
+    // Live counters ("0 visible", "(0)") are always script-maintained, even
+    // when their static markup holds a placeholder number.
+    if (/Count$/.test(id)) return id;
+    if (hasText(children)) return null;
     return id;
 }
 
