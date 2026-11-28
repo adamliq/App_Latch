@@ -71,6 +71,9 @@ const ReferenceArticlesPage = lazy(() => import('./pages/ReferenceArticlesPage')
 const PromptLibraryPage = lazy(() => import('./pages/PromptLibraryPage'));
 const NetworkReferencePage = lazy(() => import('./pages/NetworkReferencePage'));
 const RestApiPage = lazy(() => import('./pages/RestApiPage'));
+const CisaQuestionsPage = lazy(() => import('./pages/CisaQuestionsPage'));
+const SocMetricsPage = lazy(() => import('./pages/SocMetricsPage'));
+const RolesPage = lazy(() => import('./pages/RolesPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -90,6 +93,8 @@ export const appRoutes: AppRoute[] = [
 
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
 
+    route('metrics', 'SOC metrics', 'coverage', SocMetricsPage),
+
     route(
         'dataPipeline',
         'Data pipeline',
@@ -101,6 +106,7 @@ export const appRoutes: AppRoute[] = [
         })
     ),
     route('refNetworkReference', 'Splunk ports & flows', 'splunkref', NetworkReferencePage),
+    route('refRoles', 'Roles & capabilities', 'splunkref', RolesPage),
     route('splunkApi', 'REST API', 'splunkref', RestApiPage),
     route(
         'refSplunkBin',
@@ -122,6 +128,7 @@ export const appRoutes: AppRoute[] = [
     route('refNamingConvention', 'Naming convention', 'framework', staticPage('refNamingConvention')),
     route('refStandardsReferences', 'Standards & references', 'framework', staticPage('refStandardsReferences')),
     route('prompts', 'Prompt library', 'framework', PromptLibraryPage, ['/prompts/:slug']),
+    route('refQuestions', 'CISA logging questions', 'framework', CisaQuestionsPage),
 
     route('externalTools', 'Companion tools', null, staticPage('externalTools')),
     route('about', 'About', null, AboutPage),

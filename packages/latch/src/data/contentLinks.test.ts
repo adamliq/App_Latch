@@ -31,7 +31,6 @@ const NOT_YET_PORTED: string[] = [
     '/onboarding-flow',
     '/pattern-advisor',
     '/ports-matrix',
-    '/roles',
     '/s3-calculator',
     '/sizing-calculator',
     '/viability',

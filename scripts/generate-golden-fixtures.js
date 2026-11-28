@@ -77,4 +77,66 @@ function restApiRequests() {
     write('upstream-rest-api', { cases, endpoints });
 }
 
+/**
+ * Converts Sets/Maps (as returned by upstream functions) into arrays/objects.
+ * They come from the VM sandbox's own realm, so `instanceof` can't be used.
+ */
+function plainDeep(value) {
+    const tag = Object.prototype.toString.call(value);
+    if (tag === '[object Set]') return [...value].map(plainDeep);
+    if (tag === '[object Map]') return Object.fromEntries([...value].map(([k, v]) => [k, plainDeep(v)]));
+    if (Array.isArray(value)) return value.map(plainDeep);
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainDeep(v)]));
+    return value;
+}
+
+function rolesAudit() {
+    const roles = upstream.evaluateBindings([
+        'rolesTableData',
+        'ROLE_UNASSIGNED_CAPABILITIES',
+        'ROLE_IMPORTS',
+        'ROLE_GRANT_ADDED',
+        'ROLE_GRANT_UNRECORDED',
+        'CAPABILITY_PREREQUISITES',
+        'missingPrerequisites',
+        'rolesCapabilityIndexCache',
+        'rolesCapabilityIndex',
+        'isTemplateRole',
+        'ROLES_WITHOUT_MATRIX_DATA',
+        'ROLE_AUDIT_EXAMPLE',
+        'parseAuthorizeConf',
+        'editDistance',
+        'auditAuthorizeConf',
+    ]);
+    const inputs = {
+        example: roles.ROLE_AUDIT_EXAMPLE,
+        empty: '',
+        loop: '[role_a]\nimportRoles = b\n\n[role_b]\nimportRoles = a\nrtsearch = enabled\n',
+        typosAndDefaults: [
+            'search_filter = foo',
+            '[default]',
+            'srchIndexesAllowed = main',
+            '[role_typo]',
+            'importRoles = power;mc_analyst_edit_phishing;can_delete',
+            'schedul_search = enabled',
+            'list_all_roles = enabled',
+            'rtsearch = disabled',
+            'edit_saved_search = enabled',
+            'this line is junk',
+            '[role_admin]',
+            'delete_by_keyword = enabled',
+            '[tokens_auth]',
+            'disabled = false',
+        ].join('\n'),
+        continuation: '[role_cont]\nimportRoles = user;\\\npower\nedit_sourcetype = enabled\n',
+    };
+    const cases = Object.entries(inputs).map(([name, text]) => ({
+        name,
+        text,
+        expected: plainDeep(roles.auditAuthorizeConf(text)),
+    }));
+    write('upstream-roles-audit', { cases });
+}
+
 restApiRequests();
+rolesAudit();

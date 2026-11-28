@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import Text from '@splunk/react-ui/Text';
@@ -16,6 +17,8 @@ import {
     taxonomyDomains,
     filterTree,
     getNode,
+    resolveNodeReference,
+    treeAncestorCodes,
 } from '../services/taxonomyService';
 
 const Layout = styled.div`
@@ -59,13 +62,37 @@ const DetailPanel = styled.div`
 `;
 
 function TaxonomyPage(): React.JSX.Element {
+    const [searchParams, setSearchParams] = useSearchParams();
+    // Other pages link to a record with ?code=<node code or display code>.
+    const linkedCode = resolveNodeReference(searchParams.get('code'))?.code ?? null;
     const [query, setQuery] = useState('');
     const [domain, setDomain] = useState('');
-    const [selectedCode, setSelectedCode] = useState<string | null>(null);
-    const [expandedCodes, setExpandedCodes] = useState<Set<string>>(new Set());
+    const [selectedCode, setSelectedCode] = useState<string | null>(linkedCode);
+    const [expandedCodes, setExpandedCodes] = useState<Set<string>>(
+        () => new Set(linkedCode ? treeAncestorCodes(linkedCode) : [])
+    );
+    const treePanelRef = useRef<HTMLDivElement>(null);
 
     const visibleTree = useMemo(() => filterTree(taxonomyTree, query, domain), [query, domain]);
     const selectedNode = selectedCode ? getNode(selectedCode) ?? null : null;
+
+    // Follow deep links that arrive while the page is already open, and bring
+    // the linked record into view in the tree.
+    useEffect(() => {
+        if (!linkedCode) return undefined;
+        setSelectedCode(linkedCode);
+        setExpandedCodes((previous) => new Set([...previous, ...treeAncestorCodes(linkedCode)]));
+        const frame = requestAnimationFrame(() => {
+            const item = treePanelRef.current?.querySelector(`[id="${CSS.escape(linkedCode)}"]`);
+            item?.scrollIntoView?.({ block: 'center' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [linkedCode]);
+
+    const handleSelect = (code: string): void => {
+        setSelectedCode(code);
+        setSearchParams({ code }, { replace: true });
+    };
 
     const handleToggleExpansion = (code: string): void => {
         setExpandedCodes((previous) => {
@@ -110,7 +137,7 @@ function TaxonomyPage(): React.JSX.Element {
                 </ControlGroup>
             </Toolbar>
             <Layout>
-                <TreePanel>
+                <TreePanel ref={treePanelRef}>
                     {visibleTree.length === 0 ? (
                         <Message type="info">
                             <P>No taxonomy records match the current search and filter.</P>
@@ -124,7 +151,7 @@ function TaxonomyPage(): React.JSX.Element {
                                     expandedCodes={expandedCodes}
                                     selectedCode={selectedCode}
                                     onToggleExpansion={handleToggleExpansion}
-                                    onSelect={setSelectedCode}
+                                    onSelect={handleSelect}
                                 />
                             ))}
                         </Tree>

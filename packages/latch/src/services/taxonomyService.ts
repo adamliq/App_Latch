@@ -9,6 +9,34 @@ export function getNode(code: string): TaxonomyNode | undefined {
     return nodeIndex.get(code);
 }
 
+const nodeByDisplayCode = new Map<string, TaxonomyNode>();
+taxonomyNodes.forEach((item) => {
+    if (item.displayCode && !nodeByDisplayCode.has(item.displayCode)) nodeByDisplayCode.set(item.displayCode, item);
+});
+
+/**
+ * Resolves a deep-link reference to a node: either its internal code
+ * (e.g. "CUR::TAX-04.10.01") or its display code (e.g. a test ID like
+ * "TC-AEH-001"), as other pages link to records by either.
+ */
+export function resolveNodeReference(reference: string | null | undefined): TaxonomyNode | undefined {
+    if (!reference) return undefined;
+    return nodeIndex.get(reference) ?? nodeByDisplayCode.get(reference);
+}
+
+/** Codes of a node's ancestors in the explorer tree (parentCode chain), root first. */
+export function treeAncestorCodes(code: string): string[] {
+    const ancestors: string[] = [];
+    const seen = new Set<string>([code]);
+    let parentCode = nodeIndex.get(code)?.parentCode;
+    while (parentCode && !seen.has(parentCode) && nodeIndex.has(parentCode)) {
+        ancestors.unshift(parentCode);
+        seen.add(parentCode);
+        parentCode = nodeIndex.get(parentCode)?.parentCode;
+    }
+    return ancestors;
+}
+
 function rank(node: TaxonomyNode): number {
     if (node.nodeType === 'taxonomy') return 0;
     if (node.nodeType === 'group') return 1;

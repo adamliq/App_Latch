@@ -11,6 +11,7 @@ import PageLoadingFallback from '../components/PageLoadingFallback';
 import RichContent, { countTableRows, useScrollToSection } from '../components/RichContent';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { loadStaticPage } from '../services/staticContentService';
+import type { RichNode } from '../types/richContent';
 
 const Toolbar = styled.div`
     display: flex;
@@ -42,13 +43,22 @@ interface StaticContentPageProps {
     children?: React.ReactNode;
     /** Overrides the extracted page title (e.g. to match the navigation label). */
     title?: string;
+    /** Drops top-level body nodes a page re-implements itself. */
+    bodyFilter?: (node: RichNode) => boolean;
 }
 
 /**
  * Renders a page whose content is static reference material extracted from
  * the upstream tool: its title block and body, with optional table filtering.
  */
-function StaticContentPage({ pageKey, rowFilter, slots, children, title }: StaticContentPageProps): React.JSX.Element {
+function StaticContentPage({
+    pageKey,
+    rowFilter,
+    slots,
+    children,
+    title,
+    bodyFilter,
+}: StaticContentPageProps): React.JSX.Element {
     const resource = useAsyncResource(pageKey, loadStaticPage);
     const [query, setQuery] = useState('');
     useScrollToSection(resource.status === 'ready');
@@ -63,7 +73,8 @@ function StaticContentPage({ pageKey, rowFilter, slots, children, title }: Stati
     }
 
     const page = resource.value;
-    const counts = rowFilter ? countTableRows(page.body, query.trim()) : null;
+    const body = bodyFilter ? page.body.filter(bodyFilter) : page.body;
+    const counts = rowFilter ? countTableRows(body, query.trim()) : null;
     return (
         <div>
             <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} />
@@ -83,7 +94,7 @@ function StaticContentPage({ pageKey, rowFilter, slots, children, title }: Stati
                     </span>
                 </Toolbar>
             )}
-            <RichContent nodes={page.body} rowFilter={rowFilter ? query : undefined} slots={slots} />
+            <RichContent nodes={body} rowFilter={rowFilter ? query : undefined} slots={slots} />
         </div>
     );
 }
