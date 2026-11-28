@@ -15,11 +15,8 @@ import type { RichNode } from '../types/richContent';
 const CONTENT_DIR = path.join(__dirname, 'generated', 'content');
 
 // Route patterns that upstream content links to but that this app hasn't
-// ported yet. Must shrink to empty: the test fails if an entry here is
-// actually routable.
-const NOT_YET_PORTED: string[] = [
-    '/s3-calculator',
-];
+// ported yet (none, now). The test fails if an entry here is actually routable.
+const NOT_YET_PORTED: string[] = [];
 
 interface LinkTarget {
     to: string;

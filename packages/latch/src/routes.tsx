@@ -85,6 +85,7 @@ const PatternAdvisorPage = lazy(() => import('./pages/PatternAdvisorPage'));
 const SizingCalculatorPage = lazy(() => import('./pages/SizingCalculatorPage'));
 const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
 const InputCoveragePage = lazy(() => import('./pages/InputCoveragePage'));
+const S3CalculatorPage = lazy(() => import('./pages/S3CalculatorPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -107,6 +108,7 @@ export const appRoutes: AppRoute[] = [
     route('health', 'Health checks', 'patterns', HealthChecksPage),
 
     route('sizing', 'Index sizing', 'calculators', SizingCalculatorPage),
+    route('s3calc', 'S3 & Federated Search cost', 'calculators', S3CalculatorPage),
 
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
     route('objectTaxonomy', 'Splunk object taxonomy', 'taxonomies', ObjectTaxonomyPage),

@@ -45,8 +45,12 @@ interface StaticContentPageProps {
     title?: string;
     /** Drops top-level body nodes a page re-implements itself. */
     bodyFilter?: (node: RichNode) => boolean;
-    /** Places the rendered body (e.g. inside a tab); defaults to rendering it after the header. */
-    renderBody?: (body: React.ReactNode) => React.ReactNode;
+    /**
+     * Places the rendered body (e.g. inside a tab); defaults to rendering it
+     * after the header. Also receives the body's nodes, for pages that render
+     * them piecemeal.
+     */
+    renderBody?: (body: React.ReactNode, nodes: RichNode[]) => React.ReactNode;
     /** Removes elements (at any depth) by id, e.g. legends for upstream controls a page doesn't offer. */
     omitIds?: string[];
 }
@@ -103,7 +107,7 @@ function StaticContentPage({
             )}
             {(() => {
                 const rendered = <RichContent nodes={body} rowFilter={rowFilter ? query : undefined} slots={slots} />;
-                return renderBody ? renderBody(rendered) : rendered;
+                return renderBody ? renderBody(rendered, body) : rendered;
             })()}
         </div>
     );

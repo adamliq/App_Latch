@@ -150,6 +150,8 @@ const CLASS_MAP = {
     'onboarding-stage': 'rc-stage', 'onboarding-gate': 'rc-gate', 'onboarding-branches': 'rc-branches',
     'onboarding-branch': 'rc-branch', 'onboarding-arrow': 'rc-arrow', 'onboarding-feed': 'rc-feed', 'flow-badge': 'rc-badge',
     // .conf specification tables
+    'sizing-grid': 'rc-form-grid', 's3c-tco-card': 'rc-card', 's3c-arch': 'rc-flow', 's3c-arch-node': 'rc-stage',
+    's3c-arch-arrow': 'rc-arrow', 's3c-arch-split': 'rc-branches', 's3c-arch-branch': 'rc-branch',
     'spec-table': 'spec-table', 'spec-stanza': 'spec-stanza', 'spec-stanza-desc': 'spec-stanza-desc',
     'spec-type': 'spec-type', 'spec-first': 'spec-first', 'spec-more': 'spec-more', 'spec-nested': 'spec-nested',
 };
@@ -165,6 +167,58 @@ const REACT_ATTRIBUTE_NAMES = { colspan: 'colSpan', rowspan: 'rowSpan', tabindex
 
 // Elements that are legitimately empty; never treated as script-populated slots.
 const VOID_LIKE_TAGS = new Set(['br', 'hr', 'col', 'colgroup', 'td', 'th']);
+
+const CONTROL_TAGS = new Set(['input', 'select', 'textarea']);
+
+/**
+ * The S3 cost calculator's controls bound to its state (data-s3c="path"),
+ * numbered in document order, the same numbering as the `fields` list in
+ * s3-calculator.json (scripts/extract-data.js).
+ */
+const s3cFieldIndex = new Map();
+
+const isOutput = (n) => attr(n, 'data-s3c-out') !== undefined;
+
+/**
+ * The S3 calculator is a form: its bound controls, live outputs and action
+ * buttons become slots the page fills (`s3c-field-<n>`, `s3c-out:<result>:<format>`,
+ * `s3c-badge:<result>:<tone result>`, or the element's id), so they stay in
+ * place among the static text. Returns undefined for any other node.
+ */
+function convertCalculatorNode(node, tag, convertChildren) {
+    if (isOutput(node)) {
+        const toneKey = attr(node, 'data-s3c-class');
+        const name = toneKey
+            ? `s3c-badge:${attr(node, 'data-s3c-out')}:${toneKey}`
+            : `s3c-out:${attr(node, 'data-s3c-out')}:${attr(node, 'data-s3c-fmt') || 'num2'}`;
+        return ['slot', { name }];
+    }
+    if (s3cFieldIndex.has(node)) return ['slot', { name: `s3c-field-${s3cFieldIndex.get(node)}` }];
+    if (tag === 'label') {
+        const control = findFirst(node, (n) => s3cFieldIndex.has(n));
+        if (control) return ['slot', { name: `s3c-field-${s3cFieldIndex.get(control)}` }];
+        const other = findFirst(node, (n) => CONTROL_TAGS.has(n.tagName) && attr(n, 'id'));
+        if (other && attr(other, 'id').startsWith('s3c')) return ['slot', { name: attr(other, 'id') }];
+        // A caption and its live figure ("Cost / raw GB  A$1.23").
+        if (findFirst(node, isOutput)) return ['div', { className: 'rc-stat' }, ...convertChildren()];
+    }
+    // Free-text notes beside the pricing table's values (not part of the calculator's state).
+    if (tag === 'input' && ancestorIn(node, 's3CalcPage') && attr(node, 'aria-label')) {
+        return ['slot', { name: `s3c-note:${attr(node, 'aria-label')}` }];
+    }
+    if (tag === 'button' && /^s3c[A-Z]/.test(attr(node, 'id') || '')) return ['slot', { name: attr(node, 'id') }];
+    // Rows of live figures (dropped elsewhere, where they are script-maintained counters).
+    if (hasClass(node, 'patterns-stats') && findFirst(node, isOutput)) return ['div', { className: 'rc-stats' }, ...convertChildren()];
+    if (hasClass(node, 'patterns-stat') && findFirst(node, isOutput)) return ['span', { className: 'rc-stat' }, ...convertChildren()];
+    return undefined;
+}
+
+function ancestorIn(node, id) {
+    for (let current = node.parentNode; current; current = current.parentNode) {
+        if (attr(current, 'id') === id) return true;
+    }
+    return false;
+}
 
 const report = {
     slots: {},
@@ -355,6 +409,8 @@ function convertNode(node, ctx) {
     const tag = node.tagName;
     if (attr(node, 'hidden') !== undefined) return null;
     if (attr(node, 'aria-hidden') === 'true') return null;
+    const calculatorNode = convertCalculatorNode(node, tag, () => convertNodeList(tag, node.childNodes || [], ctx));
+    if (calculatorNode !== undefined) return calculatorNode;
     if (DROPPED_TAGS.has(tag)) {
         tally('droppedTags', tag);
         return null;
@@ -395,6 +451,8 @@ function convertNode(node, ctx) {
 
     const props = convertAttributes(node, tag);
     const children = convertChildren();
+    // e.g. the empty paragraph a stray </p> leaves behind.
+    if (tag === 'p' && children.length === 0) return null;
 
     const slotName = scriptPopulatedSlotName(node, tag, children);
     if (slotName) {
@@ -487,7 +545,11 @@ function extractHero(heroNode) {
     if (!heroNode) return { eyebrow: '', title: '', summary: [] };
     const eyebrowNode = findFirst(heroNode, (n) => hasClass(n, 'eyebrow'));
     const titleNode = findFirst(heroNode, (n) => n.tagName === 'h2' || n.tagName === 'h1');
-    const summaryNodes = findAll(heroNode, (n) => n.tagName === 'p' && !hasClass(n, 'eyebrow'));
+    // Paragraphs and notes (e.g. the S3 calculator's "planning tool, not a quote" notice).
+    const summaryNodes = findAll(
+        heroNode,
+        (n) => (n.tagName === 'p' || hasClass(n, 'eccs-note')) && !hasClass(n, 'eyebrow') && textContent(n).trim() !== ''
+    );
     return {
         eyebrow: eyebrowNode ? plainText(textContent(eyebrowNode)) : '',
         title: titleNode ? plainText(textContent(titleNode)) : '',
@@ -680,6 +742,7 @@ function extractConfigSettingIndex() {
 function main() {
     fs.rmSync(OUT_DIR, { recursive: true, force: true });
     const doc = upstream.parseDocument();
+    findAll(upstream.getElementById('s3CalcPage'), (n) => attr(n, 'data-s3c') !== undefined).forEach((n, index) => s3cFieldIndex.set(n, index));
     findAll(doc, (n) => n.tagName === 'article' && hasClass(n, 'eccs-reference')).forEach((article) => {
         indexElementIds(article, { kind: 'article', slug: ARTICLE_SLUG_BY_VIEW_ID[attr(article, 'id')] });
     });

@@ -253,7 +253,7 @@ export const RichContentRoot = styled.div`
     color: ${variables.contentColorDefault};
     overflow-wrap: break-word;
 
-    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .rc-table-wrap, .rc-grid, .rc-note, .rc-mono, .rc-steps, .rc-legend, .rc-flow):not(:last-child) {
+    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .rc-table-wrap, .rc-grid, .rc-note, .rc-mono, .rc-steps, .rc-legend, .rc-flow, .rc-actions):not(:last-child) {
         margin-block-end: ${variables.spacingMedium};
     }
     h1 { ${mixins.typography('title2')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
@@ -466,6 +466,31 @@ export const RichContentRoot = styled.div`
         > div > :last-child { margin-bottom: 0; }
     }
     li.rc-step + li.rc-step { margin-top: 0; }
+    /* Calculator forms: a grid of labelled controls, and rows of live figures. */
+    .rc-form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: ${variables.spacingMedium} ${variables.spacingLarge};
+        margin-block-end: ${variables.spacingMedium};
+        > * > :first-child { margin-top: 0; }
+    }
+    .rc-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${variables.spacingSmall};
+        margin-block-end: ${variables.spacingMedium};
+    }
+    .rc-stat {
+        display: inline-block;
+        border: 1px solid ${variables.borderColorWeak};
+        border-radius: ${variables.borderRadius};
+        padding: ${variables.spacingXSmall} ${variables.spacingSmall};
+        background: ${variables.backgroundColorSection};
+    }
+    div.rc-stat > strong {
+        display: block;
+        ${mixins.typography('title6')};
+    }
     .rc-actions, .rc-subnav {
         display: flex;
         flex-wrap: wrap;

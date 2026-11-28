@@ -136,6 +136,70 @@ function extractViabilityCalculator() {
     return { details, pattern, scoreOutputs, sections };
 }
 
+const CONTROL_TAGS = new Set(['input', 'select', 'textarea']);
+
+/** A label's own text, without the text of the controls it wraps (e.g. a select's options). */
+function labelText(node) {
+    return (node.childNodes || [])
+        .map((child) => {
+            if (child.nodeName === '#text') return child.value;
+            return child.tagName && !CONTROL_TAGS.has(child.tagName) ? labelText(child) : '';
+        })
+        .join('');
+}
+
+function ancestor(node, predicate) {
+    for (let current = node.parentNode; current; current = current.parentNode) {
+        if (predicate(current)) return current;
+    }
+    return null;
+}
+
+const numberAttr = (node, name) => {
+    const value = upstream.attr(node, name);
+    return value === undefined || value === '' ? undefined : Number(value);
+};
+
+/**
+ * The S3 cost calculator: its default state and every control bound to it
+ * (data-s3c="path"), in document order. scripts/extract-content.js replaces
+ * each bound control in the page content with a slot named
+ * `s3c-field-<index>` into this list, so the page renders it in place.
+ */
+function extractS3Calculator() {
+    const page = upstream.getElementById('s3CalcPage');
+    const { s3cDefaultState } = upstream.evaluateBindings(upstream.dependencyClosure(['s3cDefaultState']));
+    const fields = upstream
+        .findAll(page, (n) => upstream.attr(n, 'data-s3c') !== undefined)
+        .map((control) => {
+            const label = ancestor(control, (n) => n.tagName === 'label');
+            const field = {
+                path: upstream.attr(control, 'data-s3c'),
+                kind: control.tagName === 'select' ? 'select' : upstream.attr(control, 'type') || 'text',
+                // Controls in a table cell (the pricing table) have no <label>, only an aria-label.
+                label: clean(label ? labelText(label) : upstream.attr(control, 'aria-label')),
+            };
+            ['min', 'max', 'step'].forEach((name) => {
+                const value = numberAttr(control, name);
+                if (value !== undefined) field[name] = value;
+            });
+            if (control.tagName === 'select') {
+                field.options = upstream
+                    .findAll(control, (n) => n.tagName === 'option')
+                    .map((option) => ({ value: upstream.attr(option, 'value') ?? '', label: clean(upstream.textContent(option)) }));
+            }
+            return field;
+        });
+    const preset = upstream.getElementById('s3cRetentionPreset');
+    return {
+        defaultState: s3cDefaultState(),
+        fields,
+        retentionPresets: upstream
+            .findAll(preset, (n) => n.tagName === 'option' && upstream.attr(n, 'value'))
+            .map((option) => ({ value: Number(upstream.attr(option, 'value')), label: clean(upstream.textContent(option)) })),
+    };
+}
+
 function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -468,6 +532,10 @@ function main() {
     const questionCount = (section) =>
         section.questions.length + (section.subsections || []).reduce((sum, sub) => sum + questionCount(sub), 0);
     console.log(`viability-calculator.json: ${calculator.sections.map(questionCount).join(' + ')} questions`);
+
+    const s3 = extractS3Calculator();
+    writeJson('s3-calculator.json', s3);
+    console.log(`s3-calculator.json: ${s3.fields.length} fields`);
 
     console.log('Done.');
 }

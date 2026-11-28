@@ -205,9 +205,10 @@ function bindingSource(name) {
  * Evaluates the named top-level declarations (in their original source
  * order, so later ones can reference earlier ones) inside a fresh VM context
  * and returns their values. `context` supplies any other globals they need,
- * e.g. already-extracted data they're computed from.
+ * e.g. already-extracted data they're computed from. `epilogue` is code run
+ * after them, e.g. to replace a helper with a test double.
  */
-function evaluateBindings(names, context = {}) {
+function evaluateBindings(names, context = {}, epilogue = '') {
     const bindings = topLevelBindings();
     const statements = [...new Set(names)]
         .flatMap((name) => {
@@ -221,7 +222,7 @@ function evaluateBindings(names, context = {}) {
     const sandbox = { ...context };
     vm.createContext(sandbox);
     const exportExpression = `({ ${[...new Set(names)].join(', ')} })`;
-    return vm.runInContext(`${statements.join('\n')}\n${exportExpression}`, sandbox, {
+    return vm.runInContext(`${statements.join('\n')}\n${epilogue}\n${exportExpression}`, sandbox, {
         timeout: 30000,
     });
 }

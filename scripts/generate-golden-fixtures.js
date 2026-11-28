@@ -739,6 +739,144 @@ function assessmentCalculators() {
     write('upstream-assessments', { inp: inpCases, cdc: cdcCases, icd: icdCases, value: valueCases, quality });
 }
 
+/**
+ * The S3 cost calculator over the default state and randomised ones: its
+ * results, scenario comparison, projection, break-even and recommendations.
+ * Upstream renders the last four straight to HTML, so they are captured from
+ * a fake DOM, with the money/number formatters swapped for raw-number markers
+ * where the numbers are what's compared.
+ */
+function s3Calculator() {
+    const names = ['S3C', 's3cCompute', 's3cDefaultState', 's3cRenderScenarios', 's3cRenderProjection', 's3cRenderBreakEven', 's3cRenderRecommendations'];
+    const load = (epilogue = '') => {
+        const elements = new Map();
+        const document = {
+            getElementById(id) {
+                if (!elements.has(id)) elements.set(id, fakeElement(id));
+                return elements.get(id);
+            },
+            querySelectorAll: () => [],
+            querySelector: () => null,
+            addEventListener() {},
+        };
+        const fns = upstream.evaluateBindings(upstream.dependencyClosure(names), { document, window: {}, localStorage: { getItem: () => null, setItem() {} } }, epilogue);
+        return { fns, document };
+    };
+    // ⟦n⟧ markers keep every number exact.
+    const raw = load("s3cMoney = (n) => '⟦' + n + '⟧'; s3cNum = (n) => '⟦' + n + '⟧'; s3cInt = (n) => '⟦' + n + '⟧';");
+    const formatted = load();
+    const numbers = (html) => [...html.matchAll(/⟦([^⟧]*)⟧/g)].map((m) => Number(m[1]));
+
+    const random = seededRandom(0x53c);
+    const pick = (list) => list[Math.floor(random() * list.length)];
+    const between = (lo, hi, dp = 2) => Math.round((lo + random() * (hi - lo)) * 10 ** dp) / 10 ** dp;
+    const sometimes = (p, value, otherwise) => (random() < p ? value : otherwise);
+    const randomState = () => {
+        const st = formatted.fns.s3cDefaultState();
+        st.meta.currency = pick(['AUD', 'USD']);
+        Object.assign(st.volume, {
+            inputMode: pick(['volume', 'events']), rawGbDay: sometimes(0.1, 0, between(0, 5000, 1)), avgEventBytes: between(1, 2000, 0),
+            eventsPerSec: between(0, 200000, 0), peakMultiplier: between(1, 5, 1), numSources: between(0, 100, 0),
+        });
+        Object.assign(st.compression, {
+            mode: pick(['none', 'storedPercent', 'ratio', 'custom']), storedPercent: between(0, 120, 0), ratio: sometimes(0.1, 0, between(0.5, 20, 1)),
+            customGbDay: between(0, 3000, 0),
+        });
+        st.retention.days = pick([0, 30, 90, 365, 1825, between(1, 3000, 0)]);
+        Object.assign(st.ingestProcessor, {
+            model: pick(['perGb', 'workloadUnit', 'flat', 'custom']), costPerGb: between(0, 1, 3), workloadUnits: between(0, 100, 0),
+            costPerWorkloadUnit: between(0, 500), flatMonthly: between(0, 50000, 0), contractDiscountPct: pick([0, 0, 15, between(0, 110, 0)]),
+            customMonthlyCost: between(0, 20000, 0),
+        });
+        Object.assign(st.splunkIndex, {
+            enabled: random() < 0.5, indexedPercent: between(0, 100, 0), costPerGb: between(0, 5, 3), workloadCost: between(0, 10000, 0),
+            retentionDaysIndex: between(0, 400, 0), otherMonthly: between(0, 5000, 0),
+        });
+        st.s3Storage.classes.forEach((cl) => {
+            cl.pctOfData = sometimes(0.5, 0, between(0, 100, 0));
+            cl.costPerGbMonth = between(0, 0.05, 4);
+        });
+        if (random() < 0.5) {
+            st.s3Storage.classes.forEach((cl) => { cl.pctOfData = 0; });
+            st.s3Storage.classes[Math.floor(random() * st.s3Storage.classes.length)].pctOfData = 100;
+        }
+        Object.assign(st.lifecycle, {
+            enabled: random() < 0.4, tier1Days: between(0, 120, 0), tier1Class: pick(['standard', 'intelligent', 'standardIa']),
+            tier2Days: between(0, 400, 0), tier2Class: pick(['standardIa', 'oneZoneIa', 'glacierIr']), tier3Days: between(0, 900, 0),
+            tier3Class: pick(['glacierIr', 'glacierFr', 'deepArchive']), tier4Class: pick(['deepArchive', 'glacierFr']),
+        });
+        st.objectSize.targetMb = pick([1, 10, 32, 64, 128, 256, 512, 1024]);
+        st.s3Put.costPer1000 = between(0, 0.01, 4);
+        Object.assign(st.s3GetList, {
+            objectsPerSearch: between(0, 500, 0), getsPerSearchObject: between(0, 3, 0), listsPerSearch: between(0, 20, 0),
+            getCostPer1000: between(0, 0.001, 4), listCostPer1000: between(0, 0.01, 4),
+        });
+        Object.assign(st.kms, { enabled: random() < 0.6, keyMonthlyCost: between(0, 3), costPer10000: between(0, 0.1, 3) });
+        Object.assign(st.glue, {
+            enabled: random() < 0.6, newPartitionsPerDay: between(0, 500, 0), crawlerRunsPerDay: between(0, 24, 0),
+            crawlerDurationMinutes: between(0, 60, 0), costPerDpuHour: between(0, 1), catalogRequestCostPerMillion: between(0, 2),
+            flatMonthly: between(0, 300, 0),
+        });
+        Object.assign(st.sqs, { enabled: random() < 0.4, messagesPerObject: between(0, 3, 0), requestsPerMessage: between(0, 3, 0), costPerMillion: between(0, 1) });
+        Object.assign(st.transfer, {
+            writeIngressCostPerGb: sometimes(0.6, 0, between(0, 0.1, 3)), writeEgressCostPerGb: sometimes(0.6, 0, between(0, 0.1, 3)),
+            crossCloudCostPerGb: sometimes(0.6, 0, between(0, 0.1, 3)), searchSameRegionCostPerGb: sometimes(0.5, 0, between(0, 0.05, 3)),
+            searchCrossRegionCostPerGb: between(0, 0.05, 3), searchInternetEgressCostPerGb: between(0, 0.2, 3),
+            searchTransferModel: pick(['sameRegion', 'crossRegion', 'internet']),
+        });
+        Object.assign(st.federatedSearch, {
+            searchesPerDay: pick([0, between(1, 50, 0), between(50, 500, 0)]), avgGbScannedPerSearch: between(0, 5000, 0),
+            avgGbReturnedPerSearch: sometimes(0.1, 0, between(0, 10, 3)), analysts: between(0, 50, 0),
+            searchWorkloadCostPerSearch: sometimes(0.4, 0, between(0, 5, 3)), entitlementMonthly: between(0, 5000, 0),
+            customMonthly: between(0, 1000, 0), pctSearchesTargetS3: between(0, 100, 0),
+        });
+        Object.assign(st.partitioning, { pruningEfficiencyPct: pick([0, 25, 50, 75, 90, 95, 99]), constrainedGbPerSearch: between(0, 1000, 0) });
+        Object.assign(st.replication, {
+            mode: pick(['none', 'srr', 'crr']), replicaPercent: between(0, 100, 0), putCostPer1000: between(0, 0.01, 4),
+            transferCostPerGb: between(0, 0.05, 3), secondaryStorageCostPerGbMonth: between(0, 0.05, 3),
+        });
+        Object.keys(st.growth).forEach((key) => { st.growth[key] = between(-10, 30, 1); });
+        st.breakEven.splunkCostPerGbMonth = between(0, 2, 3);
+        return st;
+    };
+    const run = (state) => {
+        formatted.fns.S3C.state = state;
+        raw.fns.S3C.state = state;
+        const results = formatted.fns.s3cCompute(state);
+        raw.fns.s3cRenderScenarios();
+        const scenarioRows = raw.document.getElementById('s3cScenarioBody').innerHTML.split('<tr>').slice(1);
+        const scenarios = raw.fns.S3C._lastScenarios.map((row, i) => ({
+            name: row.name,
+            badges: [...scenarioRows[i].matchAll(/<span class="s3c-badge (\w+)">([^<]+)<\/span>/g)].map((m) => [m[2], m[1]]),
+            results: Object.fromEntries(
+                ['indexedGbDay', 'storedTb', 'tbScannedMonth', 'totalMonthly', 'totalAnnual', 's3StorageMonthly', 'splunkIndexMonthly', 'federatedSearchMonthly']
+                    .map((key) => [key, row.res[key]])
+            ),
+        }));
+        raw.fns.s3cRenderProjection(results);
+        const projection = numbers(raw.document.getElementById('s3cProjectionBody').innerHTML);
+        raw.fns.s3cRenderBreakEven(results);
+        const breakEvenHtml = raw.document.getElementById('s3cBreakEvenOutput').innerHTML;
+        formatted.fns.s3cRenderRecommendations(results);
+        const recommendations = formatted.document
+            .getElementById('s3cRecommendations')
+            .innerHTML.split('<div class="eccs-note" style="margin-bottom:10px">')
+            .slice(1)
+            .map((part) => part.replace(/<\/div>$/, ''));
+        return {
+            state,
+            results,
+            scenarios,
+            // [year, annual, cumulative] per milestone (the year is plain text in the row).
+            projection: [1, 2, 3, 5, 7].map((year, i) => [year, projection[i * 2], projection[i * 2 + 1]]),
+            breakEven: { numbers: numbers(breakEvenHtml), reachable: !breakEvenHtml.includes('not reachable') },
+            recommendations,
+        };
+    };
+    const cases = [formatted.fns.s3cDefaultState(), ...Array.from({ length: 24 }, randomState)].map(run);
+    write('upstream-s3-calculator', cases);
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
@@ -747,3 +885,4 @@ confChecker();
 confMerge();
 patternAdvisor();
 assessmentCalculators();
+s3Calculator();
