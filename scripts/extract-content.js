@@ -144,9 +144,20 @@ const CLASS_MAP = {
     'spec-type': 'spec-type', 'spec-first': 'spec-first', 'spec-more': 'spec-more', 'spec-nested': 'spec-nested',
 };
 
+// Elements upstream's script keeps up to date (live counters, empty-state
+// messages, expand/collapse-all controls); their static markup would be stale
+// or meaningless here, so they're removed along with their content.
+const DROPPED_CLASSES = new Set([
+    'patterns-stats', 'patterns-stat', 'reference-empty', 'fold-all-actions', 'concept-stats-row',
+]);
+
 const REACT_ATTRIBUTE_NAMES = { colspan: 'colSpan', rowspan: 'rowSpan', tabindex: 'tabIndex', datetime: 'dateTime' };
 
+// Elements that are legitimately empty; never treated as script-populated slots.
+const VOID_LIKE_TAGS = new Set(['br', 'hr', 'col', 'colgroup', 'td', 'th']);
+
 const report = {
+    slots: {},
     droppedTags: {},
     droppedButtons: {},
     unwrappedTags: {},
@@ -335,6 +346,7 @@ function convertNode(node, ctx) {
         tally('droppedTags', tag);
         return null;
     }
+    if ((attr(node, 'class') || '').split(/\s+/).some((name) => DROPPED_CLASSES.has(name))) return null;
     if (ctx.skip && ctx.skip(node)) return null;
 
     const childCtx = { ...ctx, pre: ctx.pre || tag === 'pre' };
@@ -370,9 +382,43 @@ function convertNode(node, ctx) {
 
     const props = convertAttributes(node, tag);
     const children = convertChildren();
+
+    const slotName = scriptPopulatedSlotName(node, tag, children);
+    if (slotName) {
+        tally('slots', `${slotName}`);
+        return ['slot', { name: slotName }];
+    }
+    // A scroll wrapper around nothing but a slot is replaced by the slot: the
+    // component rendered into it brings its own layout.
+    if (children.length === 1 && Array.isArray(children[0]) && children[0][0] === 'slot' && tag === 'div') {
+        return children[0];
+    }
+
     // Props are omitted when empty: in this format the second item is props
     // only if it's a plain (non-array) object, so there's no ambiguity.
     return Object.keys(props).length ? [tag, props, ...children] : [tag, ...children];
+}
+
+function hasText(nodes) {
+    return nodes.some((child) => (typeof child === 'string' ? child.trim() !== '' : Array.isArray(child) && child[0] !== 'slot' && hasText(child.slice(1))));
+}
+
+/**
+ * Upstream fills some elements entirely from script: tables whose <tbody>
+ * starts empty, and empty containers with an id (e.g. <div id="conceptGrid">).
+ * Those become named slots, which the page component fills with its own
+ * React implementation, so the surrounding static content keeps its order.
+ */
+function scriptPopulatedSlotName(node, tag, children) {
+    if (tag === 'table') {
+        const tbody = (node.childNodes || []).find((child) => child.tagName === 'tbody');
+        const rows = tbody ? (tbody.childNodes || []).filter((child) => child.tagName === 'tr') : [];
+        if (tbody && rows.length === 0) return attr(tbody, 'id') || attr(node, 'id') || 'table';
+        return null;
+    }
+    const id = attr(node, 'id');
+    if (!id || VOID_LIKE_TAGS.has(tag) || hasText(children)) return null;
+    return id;
 }
 
 /**
@@ -471,14 +517,34 @@ function extractArticles() {
     console.log(`articles: ${articles.length} (${(totalBytes / 1024 / 1024).toFixed(2)} MB JSON)`);
 }
 
+/**
+ * The app renders each page's title as its only <h2>, so if a page body has
+ * its own h2s (e.g. one per panel), every heading in it moves down a level,
+ * keeping the document outline valid.
+ */
+function demoteHeadingsBelowPageTitle(nodes) {
+    const containsH2 = (list) => list.some((n) => Array.isArray(n) && (n[0] === 'h2' || containsH2(n.slice(1))));
+    if (!containsH2(nodes)) return nodes;
+    const demote = (node) => {
+        if (!Array.isArray(node)) return node;
+        const [tag, ...rest] = node;
+        const match = /^h([1-6])$/.exec(tag);
+        const newTag = match ? `h${Math.min(6, Number(match[1]) + 1)}` : tag;
+        return [newTag, ...rest.map(demote)];
+    };
+    return nodes.map(demote);
+}
+
 function extractStaticPages() {
     Object.entries(STATIC_PAGES).forEach(([key, sectionId]) => {
         const section = upstream.getElementById(sectionId);
         if (!section) throw new Error(`Upstream page section #${sectionId} not found.`);
-        const heroNode = findFirst(section, (n) => HERO_CLASSES.some((name) => hasClass(n, name)));
+        // Only a title block that is a direct child is the page's own; pages
+        // made of several panels have one per panel, which stay in the body.
+        const heroNode = (section.childNodes || []).find((n) => HERO_CLASSES.some((name) => hasClass(n, name)));
         const hero = extractHero(heroNode);
         const bodyNodes = (section.childNodes || []).filter((n) => n !== heroNode);
-        const body = convertChildNodes(bodyNodes);
+        const body = demoteHeadingsBelowPageTitle(convertChildNodes(bodyNodes));
         const bytes = writeJson(path.join('pages', `${key}.json`), { key, ...hero, body });
         console.log(`page ${key}: ${(bytes / 1024).toFixed(1)} KB`);
     });
@@ -518,11 +584,11 @@ function printReport() {
     const top = (bucket, n = 25) =>
         Object.entries(report[bucket])
             .sort((a, b) => b[1] - a[1])
-            .slice(0, n)
+            .slice(0, bucket === 'slots' ? 500 : n)
             .map(([k, v]) => `    ${v}\t${k}`)
             .join('\n');
     console.log('\nExtraction report (review when the upstream source changes):');
-    ['droppedTags', 'unwrappedTags', 'droppedButtons', 'unresolvedLinks', 'droppedClasses'].forEach((bucket) => {
+    ['slots', 'droppedTags', 'unwrappedTags', 'droppedButtons', 'unresolvedLinks', 'droppedClasses'].forEach((bucket) => {
         const total = Object.values(report[bucket]).reduce((s, v) => s + v, 0);
         console.log(`  ${bucket}: ${total}`);
         if (total) console.log(top(bucket));

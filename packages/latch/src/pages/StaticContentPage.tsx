@@ -36,15 +36,19 @@ interface StaticContentPageProps {
     pageKey: string;
     /** Adds a search box that filters the page's table rows. */
     rowFilter?: RowFilterConfig;
+    /** Components rendered in place of the page's script-populated slots. */
+    slots?: Record<string, React.ReactNode>;
     /** Rendered between the page header and the extracted body. */
     children?: React.ReactNode;
+    /** Overrides the extracted page title (e.g. to match the navigation label). */
+    title?: string;
 }
 
 /**
  * Renders a page whose content is static reference material extracted from
  * the upstream tool: its title block and body, with optional table filtering.
  */
-function StaticContentPage({ pageKey, rowFilter, children }: StaticContentPageProps): React.JSX.Element {
+function StaticContentPage({ pageKey, rowFilter, slots, children, title }: StaticContentPageProps): React.JSX.Element {
     const resource = useAsyncResource(pageKey, loadStaticPage);
     const [query, setQuery] = useState('');
     useScrollToSection(resource.status === 'ready');
@@ -62,7 +66,7 @@ function StaticContentPage({ pageKey, rowFilter, children }: StaticContentPagePr
     const counts = rowFilter ? countTableRows(page.body, query.trim()) : null;
     return (
         <div>
-            <PageHeader eyebrow={page.eyebrow} title={page.title} summary={page.summary} />
+            <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} />
             {children}
             {rowFilter && counts && (
                 <Toolbar>
@@ -79,7 +83,7 @@ function StaticContentPage({ pageKey, rowFilter, children }: StaticContentPagePr
                     </span>
                 </Toolbar>
             )}
-            <RichContent nodes={page.body} rowFilter={rowFilter ? query : undefined} />
+            <RichContent nodes={page.body} rowFilter={rowFilter ? query : undefined} slots={slots} />
         </div>
     );
 }

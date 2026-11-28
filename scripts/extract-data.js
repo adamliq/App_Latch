@@ -39,6 +39,7 @@ const SIMPLE_OUTPUTS = [
     ['conf-spec-index.json', 'CONF_SPEC_INDEX'],
     ['viability-register.json', 'viabilityAssessmentData'],
     ['catalogue-mappings.json', 'sourceCatalogueMappings'],
+    ['restmap-capability-rules.json', 'RESTMAP_CAPABILITY_RULES'],
 ];
 
 function main() {

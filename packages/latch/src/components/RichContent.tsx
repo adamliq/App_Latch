@@ -83,6 +83,12 @@ export interface RichRenderOptions {
     /** When set, table body rows whose text doesn't contain it (case-insensitive) are omitted. */
     rowFilter?: string;
     inTableBody?: boolean;
+    /**
+     * Components to render in place of named slots: the places where the
+     * upstream tool filled an element entirely from script (see
+     * scripts/extract-content.js). Unfilled slots render nothing.
+     */
+    slots?: Record<string, React.ReactNode>;
 }
 
 function renderChildren(children: RichNode[], options: RichRenderOptions = {}): React.ReactNode[] {
@@ -181,6 +187,11 @@ export function renderRichNode(node: RichNode, key: React.Key, options: RichRend
     const { tag, props, children } = parts;
 
     if (tag === 'a') return renderLink(props, children, key, options);
+    if (tag === 'slot') {
+        const name = typeof props.name === 'string' ? props.name : '';
+        const content = options.slots?.[name];
+        return content === undefined ? null : <React.Fragment key={key}>{content}</React.Fragment>;
+    }
     if (!ALLOWED_TAGS.has(tag)) {
         return <React.Fragment key={key}>{renderChildren(children, options)}</React.Fragment>;
     }
@@ -415,12 +426,14 @@ interface RichContentProps {
     className?: string;
     /** Hide table body rows that don't contain this text. */
     rowFilter?: string;
+    /** Components rendered in place of named script-populated slots. */
+    slots?: Record<string, React.ReactNode>;
 }
 
-function RichContent({ nodes, className, rowFilter }: RichContentProps): React.JSX.Element {
+function RichContent({ nodes, className, rowFilter, slots }: RichContentProps): React.JSX.Element {
     return (
         <RichContentRoot className={className}>
-            {renderChildren(nodes, { rowFilter: rowFilter?.trim() || undefined })}
+            {renderChildren(nodes, { rowFilter: rowFilter?.trim() || undefined, slots })}
         </RichContentRoot>
     );
 }

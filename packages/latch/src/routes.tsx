@@ -68,6 +68,9 @@ const LoggingPatternsPage = lazy(() => import('./pages/LoggingPatternsPage'));
 const HealthChecksPage = lazy(() => import('./pages/HealthChecksPage'));
 const ConceptsPage = lazy(() => import('./pages/ConceptsPage'));
 const ReferenceArticlesPage = lazy(() => import('./pages/ReferenceArticlesPage'));
+const PromptLibraryPage = lazy(() => import('./pages/PromptLibraryPage'));
+const NetworkReferencePage = lazy(() => import('./pages/NetworkReferencePage'));
+const RestApiPage = lazy(() => import('./pages/RestApiPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -97,6 +100,8 @@ export const appRoutes: AppRoute[] = [
             noun: 'stages',
         })
     ),
+    route('refNetworkReference', 'Splunk ports & flows', 'splunkref', NetworkReferencePage),
+    route('splunkApi', 'REST API', 'splunkref', RestApiPage),
     route(
         'refSplunkBin',
         'CLI commands',
@@ -116,6 +121,7 @@ export const appRoutes: AppRoute[] = [
     route('refConceptDefinitions', 'Concepts & definitions', 'framework', ConceptsPage),
     route('refNamingConvention', 'Naming convention', 'framework', staticPage('refNamingConvention')),
     route('refStandardsReferences', 'Standards & references', 'framework', staticPage('refStandardsReferences')),
+    route('prompts', 'Prompt library', 'framework', PromptLibraryPage, ['/prompts/:slug']),
 
     route('externalTools', 'Companion tools', null, staticPage('externalTools')),
     route('about', 'About', null, AboutPage),

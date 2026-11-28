@@ -9,6 +9,19 @@ export function findReferenceArticle(slug: string): ReferenceArticleSummary | un
     return bySlug.get(slug);
 }
 
+const CONF_ARTICLE_OVERRIDES: Record<string, string> = { 'identities.conf': 'db-identities-conf' };
+
+/**
+ * The reference article for a .conf (or .cfg) file name, if there is one,
+ * e.g. "outputs.conf" -> "outputs-conf", "instance.cfg" -> "instance-cfg-conf".
+ */
+export function confArticleSlug(fileName: string): string | undefined {
+    const slug =
+        CONF_ARTICLE_OVERRIDES[fileName] ??
+        `${fileName.replace(/\.cfg$/, '-cfg').replace(/\.conf$/, '').replace(/[_.]/g, '-')}-conf`;
+    return bySlug.has(slug) ? slug : undefined;
+}
+
 /** Category shown in the index: the upstream eyebrow without its "References / " prefix. */
 export function articleCategory(article: ReferenceArticleSummary): string {
     return article.eyebrow.replace(/^References\s*\/\s*/i, '').trim() || 'Other';
