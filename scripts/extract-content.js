@@ -601,6 +601,69 @@ function printReport() {
     });
 }
 
+/**
+ * Every setting row in the configuration-file articles, for the Configuration
+ * files page's setting search (the upstream tool's buildConfigSettingIndex(),
+ * which reads the same rows from its DOM): the article, its section, the
+ * setting text and its description. Loaded only when someone searches.
+ */
+function extractConfigSettingIndex() {
+    const clean = (text) => text.replace(/\s+/g, ' ').trim();
+    const entries = [];
+    const articles = findAll(
+        upstream.parseDocument(),
+        (n) => n.tagName === 'article' && hasClass(n, 'eccs-reference') && /ConfReferenceView$/.test(attr(n, 'id') || '')
+    );
+    articles.forEach((article) => {
+        const slug = ARTICLE_SLUG_BY_VIEW_ID[attr(article, 'id')];
+        const titleNode = findFirst(article, (n) => n.tagName === 'h2');
+        const fileTitle = titleNode ? clean(textContent(titleNode)) : attr(article, 'id');
+        const walk = (node, section) => {
+            const here = hasClass(node, 'eccs-detail-section') ? node : section;
+            if (node.tagName === 'table' && /\beccs-table\b/.test(attr(node, 'class') || '')) {
+                const tbody = (node.childNodes || []).find((child) => child.tagName === 'tbody');
+                (tbody ? tbody.childNodes || [] : [])
+                    .filter((row) => row.tagName === 'tr')
+                    .forEach((row) => {
+                        const cells = (row.childNodes || []).filter((cell) => cell.tagName === 'td');
+                        if (cells.length < 2) return;
+                        const setting = clean(textContent(cells[0]));
+                        if (!setting) return;
+                        const specFirst = findFirst(cells[1], (n) => hasClass(n, 'spec-first'));
+                        const more = findAll(cells[1], (n) => n.tagName === 'li' && findAll(cells[1], (m) => hasClass(m, 'spec-more')).some((list) => findFirst(list, (x) => x === n)));
+                        const desc = clean(specFirst ? [textContent(specFirst), ...more.map(textContent)].join(' ') : textContent(cells[1]));
+                        const heading = here ? findFirst(here, (n) => n.tagName === 'h3') : null;
+                        entries.push({
+                            slug,
+                            file: fileTitle,
+                            section: here ? attr(here, 'id') || '' : '',
+                            sectionTitle: heading ? clean(textContent(heading)) : '',
+                            setting,
+                            desc,
+                        });
+                    });
+                return;
+            }
+            (node.childNodes || []).forEach((child) => walk(child, here));
+        };
+        walk(article, null);
+    });
+    // Compact form: each section once, each row as [section index, setting, description].
+    const sections = [];
+    const sectionIndex = new Map();
+    const rows = entries.map((entry) => {
+        const key = [entry.slug, entry.file, entry.section, entry.sectionTitle];
+        const id = key.join('\u0000');
+        if (!sectionIndex.has(id)) {
+            sectionIndex.set(id, sections.length);
+            sections.push(key);
+        }
+        return [sectionIndex.get(id), entry.setting, entry.desc];
+    });
+    const bytes = writeJson('config-settings.json', { sections, rows });
+    console.log(`config settings: ${rows.length} rows in ${sections.length} sections (${(bytes / 1024).toFixed(0)} KB)`);
+}
+
 function main() {
     fs.rmSync(OUT_DIR, { recursive: true, force: true });
     const doc = upstream.parseDocument();
@@ -613,6 +676,7 @@ function main() {
     extractArticles();
     extractStaticPages();
     extractPrompts();
+    extractConfigSettingIndex();
     printReport();
 }
 

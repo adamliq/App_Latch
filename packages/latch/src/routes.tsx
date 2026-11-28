@@ -77,6 +77,7 @@ const RolesPage = lazy(() => import('./pages/RolesPage'));
 const ObjectTaxonomyPage = lazy(() => import('./pages/ObjectTaxonomyPage'));
 const AssurancePage = lazy(() => import('./pages/AssurancePage'));
 const ViabilityPage = lazy(() => import('./pages/ViabilityPage'));
+const ConfigFilesPage = lazy(() => import('./pages/ConfigFilesPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -101,6 +102,7 @@ export const appRoutes: AppRoute[] = [
 
     route('metrics', 'SOC metrics', 'coverage', SocMetricsPage),
 
+    route('refConfigFileReferences', 'Configuration files', 'splunkref', ConfigFilesPage),
     route(
         'dataPipeline',
         'Data pipeline',

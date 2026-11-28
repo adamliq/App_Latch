@@ -24,7 +24,6 @@ const NOT_YET_PORTED: string[] = [
     '/assessments/inp',
     '/assessments/log-format-quality',
     '/assessments/timestamp-quality',
-    '/config-files',
     '/log-assessment-lifecycle',
     '/onboarding-flow',
     '/pattern-advisor',

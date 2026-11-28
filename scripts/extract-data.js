@@ -189,6 +189,37 @@ function main() {
     writeJson('object-taxonomy.json', { domains: sot.SOT_DOMAINS, tree: sot.SOT_TREE, objects: sot.SOT_OBJECTS });
     console.log(`object-taxonomy.json: ${sot.SOT_OBJECTS.length} objects`);
 
+    // Configuration files: per-file locations, precedence and context for the
+    // directory tree and the effective-configuration explainer.
+    const conf = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'confFileTreeData',
+            'CONF_TREE_ROOTS',
+            'CONF_TREE_ROLE_LABEL',
+            'CONF_TREE_BTOOL_TEMPLATE',
+            'CONF_TREE_STEP_LABELS',
+            'CONF_TREE_PRECEDENCE_PROFILES',
+            'CONF_TREE_CONTEXT_LABELS',
+            'CONF_MERGE_RULES',
+            'CONF_MERGE_EXAMPLE',
+            'detailViewLabels',
+        ])
+    );
+    const fileIds = new Set(conf.confFileTreeData.map((file) => file.id));
+    writeJson('config-files.json', {
+        files: conf.confFileTreeData,
+        roots: conf.CONF_TREE_ROOTS,
+        roleLabels: conf.CONF_TREE_ROLE_LABEL,
+        btoolTemplates: conf.CONF_TREE_BTOOL_TEMPLATE,
+        stepLabels: conf.CONF_TREE_STEP_LABELS,
+        precedenceProfiles: conf.CONF_TREE_PRECEDENCE_PROFILES,
+        contextLabels: conf.CONF_TREE_CONTEXT_LABELS,
+        mergeRules: conf.CONF_MERGE_RULES,
+        mergeExample: conf.CONF_MERGE_EXAMPLE,
+        fileLabels: Object.fromEntries(Object.entries(conf.detailViewLabels).filter(([id]) => fileIds.has(id))),
+    });
+    console.log(`config-files.json: ${conf.confFileTreeData.length} files`);
+
     const calculator = extractViabilityCalculator();
     writeJson('viability-calculator.json', calculator);
     const questionCount = (section) =>

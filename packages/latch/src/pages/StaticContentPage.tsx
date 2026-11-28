@@ -45,6 +45,8 @@ interface StaticContentPageProps {
     title?: string;
     /** Drops top-level body nodes a page re-implements itself. */
     bodyFilter?: (node: RichNode) => boolean;
+    /** Places the rendered body (e.g. inside a tab); defaults to rendering it after the header. */
+    renderBody?: (body: React.ReactNode) => React.ReactNode;
 }
 
 /**
@@ -58,6 +60,7 @@ function StaticContentPage({
     children,
     title,
     bodyFilter,
+    renderBody,
 }: StaticContentPageProps): React.JSX.Element {
     const resource = useAsyncResource(pageKey, loadStaticPage);
     const [query, setQuery] = useState('');
@@ -94,7 +97,10 @@ function StaticContentPage({
                     </span>
                 </Toolbar>
             )}
-            <RichContent nodes={body} rowFilter={rowFilter ? query : undefined} slots={slots} />
+            {(() => {
+                const rendered = <RichContent nodes={body} rowFilter={rowFilter ? query : undefined} slots={slots} />;
+                return renderBody ? renderBody(rendered) : rendered;
+            })()}
         </div>
     );
 }

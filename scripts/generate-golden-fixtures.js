@@ -292,7 +292,247 @@ function viabilityCalculator() {
     write('upstream-viability', cases);
 }
 
+function confChecker() {
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure(['confParseText', 'confDetectFile', 'confCheck', 'CONF_SPEC_INDEX'])
+    );
+    const inputs = [
+        {
+            name: 'inputs with typos, wrong stanzas and deprecations',
+            text: [
+                '# Example inputs.conf',
+                '[monitor:///var/log/secure]',
+                'sourcetype = linux_secure',
+                'index = os',
+                'disabled = false',
+                'crcSalt = <SOURCE>',
+                'whitelist = \\.log$',
+                'ignoreOlderThan = 7d',
+                'host_segmnt = 3',
+                'INDEX = main',
+                'index = security',
+                '_whitelist = foo',
+                '',
+                '[tcp://9514]',
+                'connection_host = dns',
+                'queueSize = 1MB',
+                'sourcetype=syslog',
+                'followTail = 1',
+                '',
+                '[splunktcp://9997]',
+                'negotiateNewProtocol = true',
+                '',
+                '[tcp]',
+                'acceptFrom = 10.0.0.0/8',
+                '',
+                '[SSL]',
+                'password = secret',
+                'rootCA = /opt/ca.pem',
+                '',
+                '[udp:514]',
+                'no_appending_timestamp = true',
+                '',
+                '[monitr:///tmp]',
+                'not a setting line',
+                '[default]',
+                'host = myhost',
+                'multi = line one \\',
+                '  continued line',
+                'after = continuation',
+            ].join('\n'),
+        },
+        {
+            name: 'authorize roles and capabilities',
+            text: [
+                '[role_analyst]',
+                'importRoles = user',
+                'srchIndexesAllowed = main;security',
+                'schedule_search = enabled',
+                'schedul_search = enabled',
+                'edit_tcp = enabled',
+                'foo_bar_capability = enabled',
+                '',
+                '[capability::my_custom]',
+                '',
+                '[default]',
+                'srchMaxTime = 8640000',
+                'list_inputs = enabled',
+                '',
+                '[tokens_auth]',
+                'disabled = false',
+                'expiration = +30d',
+            ].join('\n'),
+        },
+        {
+            name: 'outputs groups and servers',
+            text: [
+                'indexAndForward = false',
+                '[tcpout]',
+                'defaultGroup = indexers',
+                'indexAndForward = false',
+                '',
+                '[tcpout:indexers]',
+                'server = idx1:9997, idx2:9997',
+                'autoLB = true',
+                'useACK = true',
+                'sslPassword = secret',
+                'compressed = true',
+                '',
+                '[tcpout-server://idx1:9997]',
+                'sslCertPath = /opt/cert.pem',
+                'clientCert = /opt/client.pem',
+            ].join('\n'),
+        },
+        {
+            name: 'props classes and attributes',
+            text: [
+                '[linux_secure]',
+                'TIME_PREFIX = ^',
+                'TIME_FORMAT = %b %d %H:%M:%S',
+                'MAX_TIMESTAMP_LOOKAHEAD = 15',
+                'SHOULD_LINEMERGE = false',
+                'LINE_BREAKER = ([\\r\\n]+)',
+                'TRANSFORMS-null = setnull',
+                'TRANSFORMS = setnull',
+                'REPORT-fields = extract_fields',
+                'EXTRACT-user = user=(?<user>\\w+)',
+                'FIELDALIAS-src = src_ip AS src',
+                'EVAL-action = if(x, "a", "b")',
+                'KV_MODE = json',
+                'TRUNCATE = 0',
+                'time_prefix = ^',
+                '',
+                '[source::/var/log/*.log]',
+                'sourcetype = os_log',
+                '',
+                '[host::web*]',
+                'TZ = UTC',
+            ].join('\n'),
+        },
+        {
+            name: 'limits removed and deprecated settings',
+            text: [
+                '[search]',
+                'max_bucket_bytes = 100',
+                'batch_wait_after_end = 900',
+                'phased_execution = true',
+                'rr_min_sleep_ms = 10',
+                '',
+                '[inputproc]',
+                'tailing_proc_speed = 0',
+                'time_before_close = 3',
+                '',
+                '[thruput]',
+                'maxKBps = 0',
+                '',
+                '[nonexistent_stanza]',
+                'whatever = 1',
+            ].join('\n'),
+        },
+        { name: 'comments only', text: '# just a comment\n; another\n\n' },
+        { name: 'nothing recognisable', text: 'foo = bar\nbaz = qux' },
+        { name: 'props text checked as transforms.conf', text: '[linux_secure]\nTIME_PREFIX = ^\nREGEX = (?<x>.+)\nFORMAT = x::$1', file: 'transforms.conf' },
+    ];
+    const cases = inputs.map((input) => {
+        const entries = fns.confParseText(input.text);
+        const detected = fns.confDetectFile(entries);
+        const file = input.file || detected;
+        return {
+            ...input,
+            entries: upstream.toPlain(entries),
+            detected,
+            findings: file ? upstream.toPlain(fns.confCheck(file, entries)) : null,
+        };
+    });
+    write('upstream-conf-check', cases);
+}
+
+function confMerge() {
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure(['confMergeResolve', 'confMergeBtool', 'CONF_MERGE_EXAMPLE', 'ordinalSuffix'])
+    );
+    const layer = (type, text, extra = {}) => ({ type, app: '', user: '', exported: false, text, ...extra });
+    const example = fns.CONF_MERGE_EXAMPLE;
+    const appUserLayers = [
+        layer('system-default', '[default]\ndispatch.earliest_time = -24h\nalert.track = 0\n[my_search]\ncron_schedule = */5 * * * *'),
+        layer('system-local', '[my_search]\ncron_schedule = */10 * * * *'),
+        layer('app-default', '[my_search]\nsearch = index=main\nalert.track = 1', { app: 'search' }),
+        layer('app-local', '[my_search]\nsearch = index=security\ndescription = local', { app: 'search' }),
+        layer('app-local', '[my_search]\ndescription = from alpha', { app: 'alpha_app', exported: true }),
+        layer('app-default', '[my_search]\ndescription = from zulu\nextra = 1', { app: 'zulu_app', exported: true }),
+        layer('app-local', '[my_search]\ndescription = not exported', { app: 'beta_app' }),
+        layer('user-local', '[my_search]\nsearch = index=user', { app: 'search', user: 'admin' }),
+        layer('user-local', '[my_search]\nsearch = index=other', { app: 'search', user: 'bob' }),
+        layer('peer-local', '[x]\ny = 1', { app: 'peer_app' }),
+    ];
+    const peerLayers = [
+        layer('system-default', '[main]\nmaxTotalDataSizeMB = 500000\nfrozenTimePeriodInSecs = 188697600'),
+        layer('peer-default', '[main]\nmaxTotalDataSizeMB = 100000', { app: 'cluster_indexes' }),
+        layer('peer-local', '[main]\nfrozenTimePeriodInSecs = 7776000', { app: 'cluster_indexes' }),
+        layer('app-default', '[main]\nmaxTotalDataSizeMB = 200000', { app: 'zz_indexes' }),
+        layer('app-default', '[main]\nmaxTotalDataSizeMB = 300000', { app: 'AA_indexes' }),
+        layer('app-local', '[main]\nhomePath = $SPLUNK_DB/main/db', { app: '' }),
+        layer('system-local', '[main]\nfrozenTimePeriodInSecs = 1\nfrozenTimePeriodInSecs = 2\ncoldPath = a \\\nb'),
+        layer('system-local', '[main]\nignored = same location'),
+        layer('user-local', '[main]\nx = 1', { app: 'a', user: 'b' }),
+    ];
+    const singleAppLayers = [
+        layer('app-default', '[settings]\nlevel = INFO\nkeep = 1', { app: 'my_app' }),
+        layer('app-local', '[settings]\nlevel = DEBUG', { app: 'my_app' }),
+        layer('app-local', '[settings]\nlevel = WARN', { app: 'other_app' }),
+        layer('system-local', '[settings]\nlevel = ERROR'),
+    ];
+    const inputs = [
+        { name: 'upstream example', file: 'inputs.conf', ctx: { id: example.context, app: '', user: '' }, layers: example.layers },
+        { name: 'upstream example on a cluster peer', file: 'inputs.conf', ctx: { id: 'global-indexer-cluster-peer', app: '', user: '' }, layers: example.layers },
+        { name: 'app/user context', file: 'savedsearches.conf', ctx: { id: 'app-user', app: 'search', user: 'admin' }, layers: appUserLayers },
+        { name: 'app/user context without current app', file: 'savedsearches.conf', ctx: { id: 'app-user', app: '', user: '' }, layers: appUserLayers },
+        { name: 'global, same layers', file: 'savedsearches.conf', ctx: { id: 'global', app: '', user: '' }, layers: appUserLayers },
+        { name: 'cluster peer indexes', file: 'indexes.conf', ctx: { id: 'global-indexer-cluster-peer', app: '', user: '' }, layers: peerLayers },
+        { name: 'global indexes', file: 'indexes.conf', ctx: { id: 'global', app: '', user: '' }, layers: peerLayers },
+        { name: 'single app', file: 'app.conf', ctx: { id: 'single-app', app: 'my_app', user: '' }, layers: singleAppLayers },
+        { name: 'single app, other app current', file: 'app.conf', ctx: { id: 'single-app', app: 'other_app', user: '' }, layers: singleAppLayers },
+        { name: 'empty layers', file: 'inputs.conf', ctx: { id: 'global', app: '', user: '' }, layers: [layer('system-default', ''), layer('system-local', '')] },
+    ];
+    const project = (result) => ({
+        placed: result.placed.map((p) => ({
+            index: p.index,
+            name: p.name,
+            path: p.path,
+            tier: p.tier,
+            app: p.app,
+            dir: p.dir,
+            sub: p.sub,
+            ignored: p.ignored,
+            rank: p.rank,
+        })),
+        active: result.active.map((p) => p.index),
+        stanzas: result.stanzas.map((s) => ({
+            name: s.name,
+            settings: s.settings.map((x) => ({
+                key: x.key,
+                value: x.value,
+                line: x.line,
+                layer: x.layer.index,
+                overridden: x.overridden.map((o) => ({ value: o.value, line: o.line, layer: o.layer.index, why: o.why })),
+            })),
+            layers: s.layers.map((p) => p.index),
+            inherits: s.inherits.map((x) => x.key),
+        })),
+        dups: result.dups.map((d) => ({ stanza: d.stanza, key: d.key, first: d.first, line: d.line, layer: d.layer.index })),
+        btool: fns.confMergeBtool(result),
+    });
+    const cases = inputs.map((input) => ({
+        ...input,
+        expected: upstream.toPlain(project(fns.confMergeResolve(input.file, input.ctx, input.layers))),
+    }));
+    const ordinals = Array.from({ length: 30 }, (_, i) => i + 1).concat([101, 102, 103, 111, 112, 113, 121]);
+    write('upstream-conf-merge', { cases, ordinals: ordinals.map((n) => [n, fns.ordinalSuffix(n)]) });
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
 viabilityCalculator();
+confChecker();
+confMerge();
