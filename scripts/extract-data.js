@@ -325,6 +325,69 @@ function main() {
     });
     console.log(`advisor.json: ${advisorQuestions.length} questions, ${advisor.loggingPatternCatalogue.length} patterns`);
 
+    // Assessment calculators (timestamp/format quality, INP, CDC, ICD, cyber
+    // value): each modal's title, intro, fields (label, default, limits, help,
+    // options) and formula notes, so the ported forms keep upstream's wording.
+    const quality = upstream.evaluateBinding('qualityAssessmentDefinitions');
+    const modalForm = (modalId) => {
+        const modal = upstream.getElementById(modalId);
+        const text = (node) => (node ? clean(upstream.textContent(node)) : '');
+        const header = upstream.findFirst(modal, (n) => upstream.hasClass(n, 'modal-header'));
+        const fields = {};
+        upstream
+            .findAll(modal, (n) => ['input', 'select', 'textarea'].includes(n.tagName) && upstream.attr(n, 'id'))
+            .forEach((control) => {
+                const id = upstream.attr(control, 'id');
+                const label = upstream.findFirst(modal, (n) => n.tagName === 'label' && upstream.attr(n, 'for') === id);
+                const container = upstream.findAll(modal, (n) => n.tagName === 'div' && upstream.findFirst(n, (m) => m === control))
+                    .filter((n) => /-field\b/.test(upstream.attr(n, 'class') || ''))
+                    .pop();
+                const help = container ? upstream.findFirst(container, (n) => n.tagName === 'small') : null;
+                const field = {
+                    kind: control.tagName === 'input' ? upstream.attr(control, 'type') || 'text' : control.tagName,
+                    label: text(label) || text(container && upstream.findFirst(container, (n) => n.tagName === 'label')),
+                };
+                ['value', 'min', 'max', 'step', 'placeholder'].forEach((name) => {
+                    const value = upstream.attr(control, name);
+                    if (value !== undefined) field[name === 'value' ? 'defaultValue' : name] = value;
+                });
+                if (control.tagName === 'textarea') field.defaultValue = upstream.textContent(control);
+                if (control.tagName === 'select') {
+                    field.options = upstream
+                        .findAll(control, (n) => n.tagName === 'option')
+                        .map((o) => ({ value: upstream.attr(o, 'value') ?? text(o), label: text(o) }));
+                    const selected = upstream.findAll(control, (n) => n.tagName === 'option' && upstream.attr(n, 'selected') !== undefined)[0];
+                    field.defaultValue = selected ? upstream.attr(selected, 'value') ?? text(selected) : field.options[0]?.value ?? '';
+                }
+                if (help) field.help = text(help);
+                fields[id] = field;
+            });
+        return {
+            title: text(upstream.findFirst(header, (n) => n.tagName === 'h2')),
+            subtitle: text(upstream.findFirst(header, (n) => upstream.hasClass(n, 'modal-subtitle'))),
+            intros: upstream
+                .findAll(modal, (n) => /-head$/.test(upstream.attr(n, 'class') || '') || /\b\w+-head\b/.test(upstream.attr(n, 'class') || ''))
+                .map((head) => ({ heading: text(upstream.findFirst(head, (n) => n.tagName === 'h3')), text: text(upstream.findFirst(head, (n) => n.tagName === 'p')) })),
+            notes: upstream.findAll(modal, (n) => /-note$/.test(upstream.attr(n, 'class') || '')).map(text),
+            fields,
+        };
+    };
+    const cdcDimensions = upstream
+        .findAll(upstream.getElementById('cdcAssessmentModal'), (n) => upstream.hasClass(n, 'cdc-dimension'))
+        .map((n) => {
+            const strong = upstream.findFirst(n, (m) => m.tagName === 'strong');
+            const span = upstream.findFirst(n, (m) => m.tagName === 'span');
+            return { name: strong ? clean(upstream.textContent(strong)) : '', description: span ? clean(upstream.textContent(span)) : clean(upstream.textContent(n)) };
+        });
+    writeJson('assessment-calculators.json', {
+        quality,
+        inp: modalForm('inpAssessmentModal'),
+        cdc: { ...modalForm('cdcAssessmentModal'), dimensions: cdcDimensions },
+        icd: modalForm('icdAssessmentModal'),
+        value: modalForm('valueAssessmentModal'),
+    });
+    console.log('assessment-calculators.json written');
+
     const calculator = extractViabilityCalculator();
     writeJson('viability-calculator.json', calculator);
     const questionCount = (section) =>

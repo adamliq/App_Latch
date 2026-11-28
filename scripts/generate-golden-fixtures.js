@@ -625,6 +625,120 @@ function patternAdvisor() {
     );
 }
 
+/** A fake element that records what the code writes to it. */
+function fakeElement(id) {
+    return {
+        id,
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        className: '',
+        style: {},
+        dataset: {},
+        hidden: false,
+        classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        setAttribute() {},
+        addEventListener() {},
+        querySelectorAll: () => [],
+    };
+}
+
+function assessmentCalculators() {
+    const elements = new Map();
+    const document = {
+        getElementById(id) {
+            if (!elements.has(id)) elements.set(id, fakeElement(id));
+            return elements.get(id);
+        },
+        querySelectorAll: () => [],
+        addEventListener() {},
+        body: { classList: { add() {}, remove() {} } },
+    };
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure(['renderInpAssessment', 'renderCdcAssessment', 'renderIcdAssessment', 'renderValueAssessment', 'qualityBand']),
+        { document, Blob: function Blob() {}, URL: {} }
+    );
+    const run = (render, inputs, outputs) => {
+        // Reset in place: upstream holds module-level references to its elements.
+        elements.forEach((el) => {
+            Object.assign(el, { value: '', textContent: '', innerHTML: '', className: '', style: {} });
+        });
+        Object.entries(inputs).forEach(([id, value]) => {
+            document.getElementById(id).value = value;
+        });
+        render();
+        return Object.fromEntries(
+            outputs.map((id) => {
+                const el = document.getElementById(id);
+                return [id, { text: el.textContent, html: el.innerHTML, className: el.className, width: el.style.width || '' }];
+            })
+        );
+    };
+    const inpOutputs = ['inpTotalLines', 'inpValidCount', 'inpInvalidCount', 'inpSignalPercent', 'inpSignalCount', 'inpNoisePercent', 'inpNoiseCount', 'inpRating', 'inpBarSignal', 'inpBarNoise'];
+    const inpCases = [
+        { inpEventLines: '', inpMinimum: '5', inpMetricName: 'x' },
+        { inpEventLines: '7\n6\n5\n4\nnoise\nsignal\nuseful\nnot useful\nmaybe\n\n  Not_Useful \n-3\n5.5', inpMinimum: '5', inpMetricName: 'CDC' },
+        { inpEventLines: '1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nyes\nno', inpMinimum: '7.5', inpMetricName: '' },
+        { inpEventLines: 'pass\nfail\ny\nn\ntrue\nfalse\n0\n0', inpMinimum: '', inpMetricName: 'Local' },
+        { inpEventLines: Array.from({ length: 40 }, (_, i) => String(i % 9)).join('\n'), inpMinimum: '3', inpMetricName: 'ICD' },
+    ].map((inputs) => ({ inputs, outputs: run(fns.renderInpAssessment, inputs, inpOutputs) }));
+    const cdcOutputs = ['cdcEventCount', 'cdcAverageDimensions', 'cdcAveragePercent', 'cdcFullCount', 'cdcSignalPercent', 'cdcSignalCount', 'cdcNoisePercent', 'cdcNoiseCount', 'cdcRating', 'cdcDimensionCoverage'];
+    const cdcCases = [
+        { cdcEventLines: '', cdcMinimumDimensions: '5' },
+        { cdcEventLines: '6\n7\n2\n9\n0', cdcMinimumDimensions: '5' },
+        {
+            cdcEventLines: '1,1,1,1,1,0,1\nWhen, Who, Where, What, Outcome, Correlation\nwhen=true | who=true | where=true | what=true | outcome=true | impact=false | correlation=true\ntime;user;host\ny,n,y,n,y,n,y\nfoo, bar\nseverity, session, status, action, location, principal, timestamp',
+            cdcMinimumDimensions: '6',
+        },
+        { cdcEventLines: 'who=no, what, outcome=yes\n3\n4.0', cdcMinimumDimensions: '9' },
+        { cdcEventLines: 'when\nwho\nwhere', cdcMinimumDimensions: '0' },
+    ].map((inputs) => ({ inputs, outputs: run(fns.renderCdcAssessment, inputs, cdcOutputs) }));
+    const icdOutputs = ['icdEventCount', 'icdAverageTypes', 'icdAverageTypesMax', 'icdAveragePercent', 'icdFullCount', 'icdSignalPercent', 'icdSignalCount', 'icdNoisePercent', 'icdNoiseCount', 'icdRating', 'icdDistribution'];
+    const icdCases = [
+        { icdEventLines: '', icdCatalogueSize: '36', icdMinimumTypes: '5' },
+        { icdEventLines: '9\nusername, user_sid, session_id, hostname, source_ip\nevent_time | username | hostname | source_ip | outcome | session_id\n40\na,a,a\n\n3.6', icdCatalogueSize: '36', icdMinimumTypes: '5' },
+        { icdEventLines: '1\n2\n3\n4\n5', icdCatalogueSize: '4', icdMinimumTypes: '9' },
+        { icdEventLines: 'x;y;z\nx\t y', icdCatalogueSize: '', icdMinimumTypes: '' },
+    ].map((inputs) => ({ inputs, outputs: run(fns.renderIcdAssessment, inputs, icdOutputs) }));
+    const valueOutputs = ['valueGate', 'valueTotal', 'valueDensity', 'valueVerdict', 'valueBreakdown', 'reviewUse', 'reviewAction'];
+    const valueBase = {
+        valueSample: '10000', valueGb: '1', valueParse: '95', valueTimestamp: 'Y', valueSchema: 'Y', valueReconstructible: '0', valuePivotDensity: '0',
+        valueBreadth: '0', valueAction: '0', valueOutcome: '0', valueEntitiesSample: '0', valueEntitiesEnv: '1', valueDetection: '0',
+        reviewDays: '90', reviewInvestigations: '0', reviewDetections: '0', reviewAlerts: '0', reviewTP: '0',
+    };
+    const random = seededRandom(777);
+    const valueCases = [
+        valueBase,
+        { ...valueBase, valueParse: '94.9' },
+        { ...valueBase, valueTimestamp: 'N' },
+        { ...valueBase, valueReconstructible: '95', valueGb: '12' },
+        { ...valueBase, valueReconstructible: '10', valuePivotDensity: '80', valueBreadth: '4', valueAction: '70', valueOutcome: '50', valueEntitiesSample: '300', valueEntitiesEnv: '1000', valueDetection: '4', valueGb: '2.5', reviewDays: '120', reviewInvestigations: '3', reviewTP: '2' },
+        { ...valueBase, reviewDays: '20' },
+        ...Array.from({ length: 30 }, () => ({
+            ...valueBase,
+            valueGb: String(Math.round(random() * 2000) / 100),
+            valueParse: String(90 + Math.round(random() * 100) / 10),
+            valueTimestamp: random() < 0.85 ? 'Y' : 'N',
+            valueReconstructible: String(Math.round(random() * 1000) / 10),
+            valuePivotDensity: String(Math.round(random() * 1000) / 10),
+            valueBreadth: String(Math.floor(random() * 7)),
+            valueAction: String(Math.round(random() * 1000) / 10),
+            valueOutcome: String(Math.round(random() * 1000) / 10),
+            valueEntitiesSample: String(Math.floor(random() * 500)),
+            valueEntitiesEnv: String(1 + Math.floor(random() * 1000)),
+            valueDetection: String(Math.floor(random() * 6)),
+            reviewDays: String(Math.floor(random() * 200)),
+            reviewInvestigations: String(Math.floor(random() * 5)),
+            reviewTP: String(Math.floor(random() * 3)),
+        })),
+    ].map((inputs) => ({ inputs, outputs: run(fns.renderValueAssessment, inputs, valueOutputs) }));
+    const quality = [];
+    for (let completed = 0; completed <= 6; completed += 1) {
+        for (let score = 0; score <= 24; score += 1) quality.push([score, completed, fns.qualityBand(score, completed)]);
+    }
+    write('upstream-assessments', { inp: inpCases, cdc: cdcCases, icd: icdCases, value: valueCases, quality });
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
@@ -632,3 +746,4 @@ viabilityCalculator();
 confChecker();
 confMerge();
 patternAdvisor();
+assessmentCalculators();

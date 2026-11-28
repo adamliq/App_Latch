@@ -83,6 +83,7 @@ const LifecyclePage = lazy(() => import('./pages/LifecyclePage'));
 const OnboardingFlowPage = lazy(() => import('./pages/OnboardingFlowPage'));
 const PatternAdvisorPage = lazy(() => import('./pages/PatternAdvisorPage'));
 const SizingCalculatorPage = lazy(() => import('./pages/SizingCalculatorPage'));
+const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -95,7 +96,7 @@ export const appRoutes: AppRoute[] = [
     route('info', 'Home', null, HomePage),
 
     route('viability', 'Viability assessment', 'assess', ViabilityPage),
-    route('assessments', 'Assessment hub', 'assess', staticPage('assessments')),
+    route('assessments', 'Assessment hub', 'assess', AssessmentsPage, ['/assessments/:id']),
     route('assurance', 'Data source assurance', 'assess', AssurancePage),
     route('onboarding', 'Onboarding flow', 'assess', OnboardingFlowPage),
 
