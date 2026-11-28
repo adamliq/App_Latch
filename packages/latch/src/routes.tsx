@@ -84,6 +84,7 @@ const OnboardingFlowPage = lazy(() => import('./pages/OnboardingFlowPage'));
 const PatternAdvisorPage = lazy(() => import('./pages/PatternAdvisorPage'));
 const SizingCalculatorPage = lazy(() => import('./pages/SizingCalculatorPage'));
 const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage'));
+const InputCoveragePage = lazy(() => import('./pages/InputCoveragePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -110,6 +111,7 @@ export const appRoutes: AppRoute[] = [
     route('taxonomy', 'Onboard taxonomy', 'taxonomies', TaxonomyPage),
     route('objectTaxonomy', 'Splunk object taxonomy', 'taxonomies', ObjectTaxonomyPage),
 
+    route('inputCoverage', 'Input coverage', 'coverage', InputCoveragePage),
     route('metrics', 'SOC metrics', 'coverage', SocMetricsPage),
 
     route('refConfigFileReferences', 'Configuration files', 'splunkref', ConfigFilesPage),

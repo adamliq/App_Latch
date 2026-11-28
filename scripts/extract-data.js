@@ -388,6 +388,81 @@ function main() {
     });
     console.log('assessment-calculators.json written');
 
+    // Input coverage: per vendor, the add-on inputs (with their details and
+    // sourcetypes), schema fields, permissions, CIM coverage and, for Microsoft,
+    // API endpoints and Azure resource collection options.
+    const coverage = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'inputCoverageGroups', 'inputCoverageInputColumns', 'inputCoverageColumnDetails', 'inputCoverageSourcetypes',
+            'msPermissionsData', 'AZURE_RESOURCE_INPUTS', 'mscsApiEndpointDetails', 'msSecurityApiEndpointDetails',
+            'awsInputCoverageGroups', 'awsInputCoverageInputColumns', 'awsInputCoverageColumnDetails', 'awsSchemaFields', 'awsPermissionsData',
+            'zscalerInputCoverageGroups', 'zscalerInputCoverageInputColumns', 'zscalerInputCoverageColumnDetails', 'zscalerSchemaFields',
+            'zscalerCimCoverageData', 'zscalerCimFieldMappingData', 'zscalerTaExtraSourcetypesData',
+            'fortinetInputCoverageGroups', 'fortinetInputCoverageInputColumns', 'fortinetInputCoverageColumnDetails', 'fortinetSchemaData',
+            'fortinetCimCoverageData',
+        ])
+    );
+    // One flat record per input: its column definition plus its details (the
+    // column's own values win where both define a field).
+    const vendorInputs = (columns, details, sourcetypes = {}) =>
+        columns.map((column) => {
+            const record = { ...(details[column.key] || {}), ...column };
+            if (!record.sourcetype && sourcetypes[column.key]) record.sourcetype = sourcetypes[column.key];
+            return record;
+        });
+    // The static explanatory text of a view: each section's heading, intro and
+    // notes (the editable Coverage trackers aren't ported, so not theirs).
+    const viewText = (id) =>
+        upstream
+            .findAll(upstream.getElementById(id), (n) => n.tagName === 'section' && upstream.hasClass(n, 'reference-section'))
+            .map((section) => {
+                const heading = upstream.findFirst(section, (n) => upstream.hasClass(n, 'reference-section-heading'));
+                const title = heading && upstream.findFirst(heading, (n) => n.tagName === 'h3');
+                const intro = heading && upstream.findFirst(heading, (n) => n.tagName === 'p');
+                return {
+                    title: clean(title && upstream.textContent(title)),
+                    intro: clean(intro && upstream.textContent(intro)),
+                    notes: upstream
+                        .findAll(section, (n) => n.tagName === 'p' && upstream.hasClass(n, 'sot-note'))
+                        .map((note) => clean(upstream.textContent(note)))
+                        .filter(Boolean),
+                };
+            });
+    const views = (ids) => Object.fromEntries(Object.entries(ids).map(([key, id]) => [key, viewText(id)]));
+    writeJson('input-coverage.json', {
+        microsoft: {
+            groups: coverage.inputCoverageGroups,
+            inputs: vendorInputs(coverage.inputCoverageInputColumns, coverage.inputCoverageColumnDetails, coverage.inputCoverageSourcetypes),
+            permissions: coverage.msPermissionsData,
+            resourceInputs: coverage.AZURE_RESOURCE_INPUTS,
+            text: views({ schema: 'schemaExplorerView', permissions: 'msPermissionsView', resources: 'msResourceInputView' }),
+        },
+        aws: {
+            groups: coverage.awsInputCoverageGroups,
+            inputs: vendorInputs(coverage.awsInputCoverageInputColumns, coverage.awsInputCoverageColumnDetails),
+            schema: coverage.awsSchemaFields,
+            permissions: coverage.awsPermissionsData,
+            text: views({ schema: 'awsSchemaView', permissions: 'awsPermissionsView' }),
+        },
+        zscaler: {
+            groups: coverage.zscalerInputCoverageGroups,
+            inputs: vendorInputs(coverage.zscalerInputCoverageInputColumns, coverage.zscalerInputCoverageColumnDetails),
+            schema: coverage.zscalerSchemaFields,
+            cimCoverage: coverage.zscalerCimCoverageData,
+            cimFieldMapping: coverage.zscalerCimFieldMappingData,
+            extraSourcetypes: coverage.zscalerTaExtraSourcetypesData,
+            text: views({ schema: 'zscalerSchemaView', permissions: 'zscalerPermissionsView', cim: 'zscalerCimCoverageView' }),
+        },
+        fortinet: {
+            groups: coverage.fortinetInputCoverageGroups,
+            inputs: vendorInputs(coverage.fortinetInputCoverageInputColumns, coverage.fortinetInputCoverageColumnDetails),
+            schema: coverage.fortinetSchemaData,
+            cimCoverage: coverage.fortinetCimCoverageData,
+            text: views({ inputs: 'fortinetInputsListView', schema: 'fortinetSchemaView', permissions: 'fortinetPermissionsView', cim: 'fortinetCimCoverageView' }),
+        },
+    });
+    console.log('input-coverage.json written');
+
     const calculator = extractViabilityCalculator();
     writeJson('viability-calculator.json', calculator);
     const questionCount = (section) =>
