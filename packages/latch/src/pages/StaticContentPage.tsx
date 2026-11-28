@@ -8,7 +8,7 @@ import { variables } from '@splunk/themes';
 
 import PageHeader from '../components/PageHeader';
 import PageLoadingFallback from '../components/PageLoadingFallback';
-import RichContent, { countTableRows, useScrollToSection } from '../components/RichContent';
+import RichContent, { countTableRows, useScrollToSection, withoutElementIds } from '../components/RichContent';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { loadStaticPage } from '../services/staticContentService';
 import type { RichNode } from '../types/richContent';
@@ -47,6 +47,8 @@ interface StaticContentPageProps {
     bodyFilter?: (node: RichNode) => boolean;
     /** Places the rendered body (e.g. inside a tab); defaults to rendering it after the header. */
     renderBody?: (body: React.ReactNode) => React.ReactNode;
+    /** Removes elements (at any depth) by id, e.g. legends for upstream controls a page doesn't offer. */
+    omitIds?: string[];
 }
 
 /**
@@ -61,6 +63,7 @@ function StaticContentPage({
     title,
     bodyFilter,
     renderBody,
+    omitIds,
 }: StaticContentPageProps): React.JSX.Element {
     const resource = useAsyncResource(pageKey, loadStaticPage);
     const [query, setQuery] = useState('');
@@ -76,7 +79,8 @@ function StaticContentPage({
     }
 
     const page = resource.value;
-    const body = bodyFilter ? page.body.filter(bodyFilter) : page.body;
+    const filtered = bodyFilter ? page.body.filter(bodyFilter) : page.body;
+    const body = omitIds ? withoutElementIds(filtered, omitIds) : filtered;
     const counts = rowFilter ? countTableRows(body, query.trim()) : null;
     return (
         <div>

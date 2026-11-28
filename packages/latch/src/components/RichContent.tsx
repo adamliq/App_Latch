@@ -219,6 +219,22 @@ export function renderRichNode(node: RichNode, key: React.Key, options: RichRend
     return React.createElement(tag, elementProps, ...renderChildren(children, childOptions));
 }
 
+/** The nodes with every element whose id is in `ids` removed, at any depth. */
+export function withoutElementIds(nodes: RichNode[], ids: string[]): RichNode[] {
+    if (!ids.length) return nodes;
+    const drop = new Set(ids);
+    const strip = (node: RichNode): RichNode | null => {
+        if (!Array.isArray(node)) return node;
+        const [tag, maybeProps, ...rest] = node;
+        const hasProps = typeof maybeProps === 'object' && maybeProps !== null && !Array.isArray(maybeProps);
+        if (hasProps && typeof (maybeProps as RichProps).id === 'string' && drop.has((maybeProps as RichProps).id as string)) return null;
+        const children = (hasProps ? rest : [maybeProps, ...rest]) as RichNode[];
+        const kept = children.map(strip).filter((child): child is RichNode => child !== null);
+        return (hasProps ? [tag, maybeProps, ...kept] : [tag, ...kept]) as RichNode;
+    };
+    return nodes.map(strip).filter((node): node is RichNode => node !== null);
+}
+
 /** Plain-text rendering of a node list (for search indexes and accessible names). */
 export function richText(nodes: RichNode[]): string {
     return nodes

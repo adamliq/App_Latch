@@ -220,6 +220,80 @@ function main() {
     });
     console.log(`config-files.json: ${conf.confFileTreeData.length} files`);
 
+    // Component ports matrix: the flow schema (one record per component-to-
+    // component flow) and the logging-pattern / validated-topology edge lists.
+    const ports = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'portsMatrixFlowSchema',
+            'PORTS_FLOW_SCHEMA_COLUMNS',
+            'portsMatrixPatternEdges',
+            'portsMatrixTopologyLabels',
+            'portsMatrixTopologyNotes',
+            'portsMatrixTopologyEdges',
+        ])
+    );
+    writeJson('ports-matrix.json', {
+        flows: ports.portsMatrixFlowSchema,
+        columns: ports.PORTS_FLOW_SCHEMA_COLUMNS,
+        patternEdges: ports.portsMatrixPatternEdges,
+        topologyLabels: ports.portsMatrixTopologyLabels,
+        topologyNotes: ports.portsMatrixTopologyNotes,
+        topologyEdges: ports.portsMatrixTopologyEdges,
+    });
+    console.log(`ports-matrix.json: ${ports.portsMatrixFlowSchema.length} flows`);
+
+    // Log assessment lifecycle: layers, assessment domains, outputs, steps and
+    // their cross-references. Icons are HTML entities upstream; decode them. The
+    // onboarding-journey step names and article section titles the page shows
+    // are read from the upstream markup here.
+    const lal = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'LAL_LENS',
+            'LAL_LAYERS',
+            'LAL_ROWS',
+            'LAL_DOMAINS',
+            'LAL_OUTPUTS',
+            'LAL_STEPS',
+            'LAL_REFS',
+            'LAL_LAYER_REFS',
+            'LAL_DOMAIN_SECTIONS',
+            'LAL_LAYER_JOURNEY',
+            'LAL_DOMAIN_ICONS',
+        ])
+    );
+    const decodeEntities = (value) =>
+        JSON.parse(JSON.stringify(value), (_key, v) =>
+            typeof v === 'string' ? v.replace(/&#(\d+);/g, (_m, code) => String.fromCodePoint(Number(code))) : v
+        );
+    const firstHeadingText = (id, tag) => {
+        const element = upstream.getElementById(id);
+        const heading = element && upstream.findFirst(element, (n) => n.tagName === tag);
+        if (!heading) return id;
+        const first = (heading.childNodes || []).find((n) => n.nodeName === '#text' && n.value.trim());
+        return (first ? first.value : upstream.textContent(heading)).replace(/\s+/g, ' ').trim();
+    };
+    const journeyIds = [...new Set(Object.values(lal.LAL_LAYER_JOURNEY).flat())];
+    const sectionIds = [...new Set(Object.values(lal.LAL_DOMAIN_SECTIONS))];
+    writeJson(
+        'log-assessment-lifecycle.json',
+        decodeEntities({
+            lenses: lal.LAL_LENS,
+            layers: lal.LAL_LAYERS,
+            rows: lal.LAL_ROWS,
+            domains: lal.LAL_DOMAINS,
+            outputs: lal.LAL_OUTPUTS,
+            steps: lal.LAL_STEPS,
+            refs: lal.LAL_REFS,
+            layerRefs: lal.LAL_LAYER_REFS,
+            domainSections: lal.LAL_DOMAIN_SECTIONS,
+            layerJourney: lal.LAL_LAYER_JOURNEY,
+            domainIcons: lal.LAL_DOMAIN_ICONS,
+            journeyNames: Object.fromEntries(journeyIds.map((id) => [id, firstHeadingText(id, 'h4')])),
+            sectionTitles: Object.fromEntries(sectionIds.map((id) => [id, firstHeadingText(id, 'h3')])),
+        })
+    );
+    console.log(`log-assessment-lifecycle.json: ${lal.LAL_LAYERS.length} layers, ${lal.LAL_DOMAINS.length} domains`);
+
     const calculator = extractViabilityCalculator();
     writeJson('viability-calculator.json', calculator);
     const questionCount = (section) =>

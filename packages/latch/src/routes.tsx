@@ -78,6 +78,8 @@ const ObjectTaxonomyPage = lazy(() => import('./pages/ObjectTaxonomyPage'));
 const AssurancePage = lazy(() => import('./pages/AssurancePage'));
 const ViabilityPage = lazy(() => import('./pages/ViabilityPage'));
 const ConfigFilesPage = lazy(() => import('./pages/ConfigFilesPage'));
+const PortsMatrixPage = lazy(() => import('./pages/PortsMatrixPage'));
+const LifecyclePage = lazy(() => import('./pages/LifecyclePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 
 /**
@@ -114,6 +116,7 @@ export const appRoutes: AppRoute[] = [
         })
     ),
     route('refNetworkReference', 'Splunk ports & flows', 'splunkref', NetworkReferencePage),
+    route('portsMatrix', 'Component ports matrix', 'splunkref', PortsMatrixPage),
     route('refRoles', 'Roles & capabilities', 'splunkref', RolesPage),
     route('splunkApi', 'REST API', 'splunkref', RestApiPage),
     route(
@@ -132,6 +135,7 @@ export const appRoutes: AppRoute[] = [
     route('cmei', 'Monitoring effectiveness framework', 'framework', staticPage('cmei')),
     route('refFrameworkOverview', 'Framework overview', 'framework', staticPage('refFrameworkOverview')),
     route('refAssessmentMethods', 'Assessment methodologies', 'framework', staticPage('refAssessmentMethods')),
+    route('refLogAssessmentLifecycle', 'Log assessment lifecycle', 'framework', LifecyclePage),
     route('refConceptDefinitions', 'Concepts & definitions', 'framework', ConceptsPage),
     route('refNamingConvention', 'Naming convention', 'framework', staticPage('refNamingConvention')),
     route('refStandardsReferences', 'Standards & references', 'framework', staticPage('refStandardsReferences')),
