@@ -103,6 +103,12 @@ const NO_TEXT_CONTAINERS = new Set(['ul', 'ol', 'dl', 'table', 'thead', 'tbody',
 // Upstream class names that carry layout meaning, mapped onto the small set
 // of semantic classes the renderer styles (RichContentRoot). Every other
 // upstream class is presentational or a script hook, and is dropped.
+/** Tones of a .flow-badge (with that class only). */
+const BADGE_TONES = {
+    proceed: 'rc-tone-good', hold: 'rc-tone-warn', stop: 'rc-tone-bad', feed: 'rc-tone-info', state: 'rc-tone-neutral',
+    gate: 'rc-tone-gate',
+};
+
 const CLASS_MAP = {
     // grids of cards / tiles
     'method-grid': 'rc-grid', 'info-action-grid': 'rc-grid', 'assessment-grid': 'rc-grid',
@@ -139,6 +145,10 @@ const CLASS_MAP = {
     // sections and scrollable table wrappers
     'eccs-detail-section': 'rc-section', 'reference-section': 'rc-section', 'naming-section': 'rc-section',
     'eccs-table-wrap': 'rc-table-wrap', 'naming-table-wrap': 'rc-table-wrap', 'bin-table-wrap': 'rc-table-wrap',
+    // onboarding / detection journeys: stages, gates and their branches
+    'onboarding-spine': 'rc-grid', 'onboarding-legend': 'rc-legend', 'onboarding-flow': 'rc-flow',
+    'onboarding-stage': 'rc-stage', 'onboarding-gate': 'rc-gate', 'onboarding-branches': 'rc-branches',
+    'onboarding-branch': 'rc-branch', 'onboarding-arrow': 'rc-arrow', 'onboarding-feed': 'rc-feed', 'flow-badge': 'rc-badge',
     // .conf specification tables
     'spec-table': 'spec-table', 'spec-stanza': 'spec-stanza', 'spec-stanza-desc': 'spec-stanza-desc',
     'spec-type': 'spec-type', 'spec-first': 'spec-first', 'spec-more': 'spec-more', 'spec-nested': 'spec-nested',
@@ -296,8 +306,11 @@ function convertAttributes(node, tag) {
     if (id) props.id = id;
 
     const classes = (attr(node, 'class') || '').split(/\s+/).filter(Boolean);
-    const kept = [...new Set(classes.map((name) => CLASS_MAP[name]).filter(Boolean))];
-    classes.filter((name) => !CLASS_MAP[name]).forEach((name) => tally('droppedClasses', name));
+    // A flow badge's tone (proceed / hold / stop ...) only means that on a badge.
+    const tone = (name) => (classes.includes('flow-badge') ? BADGE_TONES[name] : undefined);
+    const mapped = (name) => CLASS_MAP[name] || tone(name);
+    const kept = [...new Set(classes.map(mapped).filter(Boolean))];
+    classes.filter((name) => !mapped(name)).forEach((name) => tally('droppedClasses', name));
     if (kept.length) props.className = kept.join(' ');
 
     if (tag === 'th' || tag === 'td') {

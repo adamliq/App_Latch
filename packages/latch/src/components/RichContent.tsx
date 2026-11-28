@@ -253,7 +253,7 @@ export const RichContentRoot = styled.div`
     color: ${variables.contentColorDefault};
     overflow-wrap: break-word;
 
-    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .rc-table-wrap, .rc-grid, .rc-note, .rc-mono, .rc-steps):not(:last-child) {
+    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .rc-table-wrap, .rc-grid, .rc-note, .rc-mono, .rc-steps, .rc-legend, .rc-flow):not(:last-child) {
         margin-block-end: ${variables.spacingMedium};
     }
     h1 { ${mixins.typography('title2')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
@@ -382,6 +382,60 @@ export const RichContentRoot = styled.div`
         border-radius: 999px;
         padding: 0 ${variables.spacingSmall};
     }
+    /* Onboarding / detection journeys: stages, gates, branches and badges. */
+    .rc-flow {
+        max-width: 960px;
+    }
+    .rc-stage,
+    .rc-gate {
+        border: 1px solid ${variables.borderColor};
+        border-radius: ${variables.borderRadius};
+        padding: ${variables.spacingSmall} ${variables.spacingMedium};
+        background: ${variables.backgroundColorPage};
+        > :last-child { margin-bottom: 0; }
+        > :is(h4, h5) { margin-top: 0; }
+    }
+    .rc-stage { border-inline-start: 4px solid ${variables.interactiveColorPrimary}; }
+    .rc-gate {
+        border-inline-start: 4px solid ${variables.notificationColorCaution};
+        background: ${variables.backgroundColorSection};
+    }
+    .rc-branches {
+        display: flex;
+        flex-direction: column;
+        gap: ${variables.spacingXSmall};
+    }
+    .rc-branch,
+    .rc-feed {
+        display: flex;
+        gap: ${variables.spacingSmall};
+        align-items: baseline;
+    }
+    .rc-arrow {
+        text-align: center;
+        color: ${variables.contentColorMuted};
+        margin: ${variables.spacingXSmall} 0;
+    }
+    .rc-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${variables.spacingSmall} ${variables.spacingLarge};
+        > span { display: inline-flex; gap: ${variables.spacingXSmall}; align-items: baseline; }
+    }
+    .rc-badge {
+        display: inline-block;
+        flex: none;
+        ${mixins.typography('smallBody', { weight: 'semiBold' })};
+        border: 1px solid ${variables.borderColor};
+        border-radius: ${variables.borderRadius};
+        padding: 0 ${variables.spacingXSmall};
+        letter-spacing: 0.03em;
+    }
+    .rc-tone-good { border-color: ${variables.notificationColorPositive}; background: ${variables.notificationColorPositiveWeak}; }
+    .rc-tone-warn { border-color: ${variables.notificationColorCaution}; background: ${variables.notificationColorCautionWeak}; }
+    .rc-tone-bad { border-color: ${variables.notificationColorNegative}; background: ${variables.notificationColorNegativeWeak}; }
+    .rc-tone-info { border-color: ${variables.notificationColorInfo}; background: ${variables.notificationColorInfoWeak}; }
+    .rc-tone-gate { border-color: ${variables.notificationColorCaution}; }
     .rc-number {
         ${mixins.typography('title4')};
         color: ${variables.contentColorMuted};
