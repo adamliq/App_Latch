@@ -3,9 +3,15 @@
  * Repeatable production build for the Latch Splunk app.
  *
  * Runs lint, type-checking and tests, then produces a production webpack
- * build, verifies the output is free of development artefacts, generates
- * the Mako view template with the correct (content-hashed) bundle filename,
- * and writes a build manifest recording the version and build metadata.
+ * build, verifies the output is free of development artefacts, and writes a
+ * build manifest recording the version and build metadata.
+ *
+ * The compiled entry bundle (appserver/static/pages/latch_app.js) is
+ * resolved at runtime by Splunk Web's own platform-provided view template
+ * (`pages/splunk_ui_app.html`, referenced from
+ * default/data/ui/views/latch_app.xml) using the view's name — this app does
+ * not ship a custom Mako template (deprecated as of Splunk Enterprise 10.4;
+ * see README/APPINSPECT.md), so there is nothing to generate for that here.
  *
  * Any failing step aborts the build with a non-zero exit code.
  */
@@ -17,8 +23,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const FRONTEND_DIR = path.join(ROOT, 'packages', 'latch');
 const SPLUNK_APP_DIR = path.join(ROOT, 'splunk-app', 'latch');
-const BUILD_DIR = path.join(SPLUNK_APP_DIR, 'appserver', 'static', 'build');
-const TEMPLATES_DIR = path.join(SPLUNK_APP_DIR, 'appserver', 'templates');
+const BUILD_DIR = path.join(SPLUNK_APP_DIR, 'appserver', 'static', 'pages');
 
 async function step(label, fn) {
     console.log(`\n=== ${label} ===`);
@@ -123,18 +128,13 @@ function findMainBundleFilename(stats) {
     if (!jsAsset) {
         throw new Error('Could not locate the latch_app entry bundle in webpack stats.');
     }
+    if (jsAsset !== 'latch_app.js') {
+        throw new Error(
+            `Entry bundle must be named exactly "latch_app.js" to match the view name that ` +
+                `Splunk Web's shared pages/splunk_ui_app.html template resolves by, found "${jsAsset}".`
+        );
+    }
     return jsAsset;
-}
-
-function generateMakoTemplate(bundleFilename) {
-    const templateSource = fs.readFileSync(
-        path.join(FRONTEND_DIR, 'mako', 'latch_app.html.template'),
-        'utf8'
-    );
-    const rendered = templateSource.replace('__BUNDLE_FILENAME__', bundleFilename);
-    fs.mkdirSync(TEMPLATES_DIR, { recursive: true });
-    fs.writeFileSync(path.join(TEMPLATES_DIR, 'latch_app.html'), rendered);
-    console.log(`Generated appserver/templates/latch_app.html referencing ${bundleFilename}`);
 }
 
 function writeBuildManifest(version, bundleFilename) {
@@ -173,7 +173,6 @@ async function main() {
     await step('Verify production build has no dev artefacts', verifyNoDevArtifacts);
 
     const bundleFilename = findMainBundleFilename(stats);
-    await step('Generate Splunk view template', () => generateMakoTemplate(bundleFilename));
     await step('Write build manifest', () => writeBuildManifest(version, bundleFilename));
 
     console.log(`\nBuild complete for Latch v${version}.`);

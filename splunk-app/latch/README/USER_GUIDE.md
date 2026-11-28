@@ -9,7 +9,7 @@ record count for each.
 
 ## Taxonomy Explorer
 
-The LATCH TAX07 taxonomy as a browsable, searchable tree (over 1,200
+The LATCH TAX07 taxonomy as a browsable, searchable tree (over 2,900
 records: domains, groups, and current instance records).
 
 - **Search** filters the tree to records (and their ancestors) whose code,
@@ -26,7 +26,8 @@ records: domains, groups, and current instance records).
 A table of SIEM data sources (firewalls, EDR, identity providers, etc.) with
 their expected events, use cases, priority, and coverage/assurance state.
 Search and filter by category or priority; select **View details** on a row
-to see the full record, including its required event types.
+to see the full record, including its required event types, each mapped to
+a MITRE ATT&CK data component and a Splunk CIM data model where applicable.
 
 ## Logging Patterns
 
@@ -38,9 +39,10 @@ required on the source platform and network path before onboarding.
 
 The catalogue of health-check test definitions used to validate that an
 onboarded source is collecting correctly (pass criteria, failure action,
-automation, frequency, thresholds). This is derived directly from the
-taxonomy's health-test definitions, so it always matches the Taxonomy
-Explorer.
+automation, frequency, thresholds), filterable by input type, category, and
+priority. Some tests include a linked SPL library reference. This is
+derived directly from the taxonomy's health-test definitions, so it always
+matches the Taxonomy Explorer.
 
 ## Glossary
 

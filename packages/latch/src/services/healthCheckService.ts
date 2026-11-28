@@ -3,12 +3,12 @@ import type { HealthCheckRow } from '../types/healthCheck';
 
 /**
  * Health-check test definitions are authored as taxonomy instance records
- * under TAX-04.07.01 ("Health Check Definitions"), not as a separate data
- * file. This mirrors the derivation the original tool performed in-browser
+ * under TAX-04.10.01 ("Health Check Definitions"), not as a separate data
+ * file. This mirrors the derivation the upstream tool performs in-browser
  * (`healthCheckTableData`) so the two stay in sync automatically whenever the
  * taxonomy is regenerated.
  */
-const HEALTH_CHECK_PARENT_CODE = 'CUR::TAX-04.07.01';
+const HEALTH_CHECK_PARENT_CODE = 'CUR::TAX-04.10.01';
 
 function formatThresholds(fields: Record<string, string | number>): string {
     const unit = fields['Definition: Unit'] ? ` ${fields['Definition: Unit']}` : '';
@@ -35,7 +35,8 @@ export const healthCheckRows: HealthCheckRow[] = taxonomyNodes
             testId: String(fields['Test ID'] ?? node.displayCode ?? ''),
             inputType: String(fields['Input Type'] ?? ''),
             testName: String(fields['Test Name'] ?? node.term ?? ''),
-            testCategory: String(fields['Test Category'] ?? ''),
+            category: String(fields.Category ?? ''),
+            subcategory: String(fields['Test Category'] ?? ''),
             testDescription: String(fields['Test Description'] ?? node.definition ?? ''),
             priority: String(fields.Priority ?? ''),
             passCriteria: String(fields['Pass Criteria'] ?? ''),
@@ -46,6 +47,9 @@ export const healthCheckRows: HealthCheckRow[] = taxonomyNodes
             thresholds: formatThresholds(fields),
             lookbackWindow: String(fields['Definition: Lookback Window'] ?? ''),
             owner: String(fields['Definition: Owner'] ?? node.owner ?? ''),
+            splLibrary: String(fields['Definition: SPL Library Reference'] ?? ''),
+            splLibraryLink: String(fields['Definition: SPL Library Link'] ?? ''),
+            personalSplNotes: String(fields['Definition: Personal SPL Notes Match'] ?? ''),
             nodeCode: node.code,
         };
     });

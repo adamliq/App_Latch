@@ -12,9 +12,9 @@ Splunk's own SUIT example apps.
 | Node.js | 22.x (any Node ≥ 18 supported by the toolchain works) |
 | npm | 10.x (workspaces) |
 | React | 18.3.1 |
-| `@splunk/react-ui` | 5.12.0 |
-| `@splunk/themes` | 1.9.0 |
-| `@splunk/react-page` | 8.3.1 |
+| `@splunk/react-ui` | 5.18.1 |
+| `@splunk/themes` | 1.13.1 |
+| `@splunk/react-page` | 8.5.0 |
 | TypeScript | 5.9.3 (type-checking only; Babel does the actual JS transform) |
 
 These are pinned exactly in `package.json` and locked in the workspace-root
@@ -34,11 +34,15 @@ npm run test --workspace packages/latch
 
 There is no dev server / hot-reload flow for viewing the app inside Splunk
 Web itself — the app only runs correctly inside a real Splunk Web page
-(it needs `__splunkd_partials__` and Splunk Web's own bootstrap scripts, see
-`mako/latch_app.html.template`). The practical development loop is:
-edit → `npm run build` (from the repo root) → copy/symlink
-`splunk-app/latch` into `$SPLUNK_HOME/etc/apps/latch` → restart Splunk Web →
-reload the page.
+(it needs `__splunkd_partials__` and Splunk Web's own bootstrap scripts).
+As of Splunk Enterprise 10.4, app-authored Mako templates are deprecated, so
+the view (`default/data/ui/views/latch_app.xml`) references the
+platform-provided `pages/splunk_ui_app.html` template, which resolves the
+compiled entry bundle at `appserver/static/pages/<view-name>.js` by the
+view's own name — there is no app-owned template file to maintain. The
+practical development loop is: edit → `npm run build` (from the repo root) →
+copy/symlink `splunk-app/latch` into `$SPLUNK_HOME/etc/apps/latch` → restart
+Splunk Web → reload the page.
 
 ## Project structure
 
@@ -55,7 +59,6 @@ src/
   types/                   TypeScript interfaces for each data shape
   data/generated/          JSON extracted from the original HTML tool (see scripts/extract-data.js)
   test/                    Jest setup
-mako/latch_app.html.template   Source template for the generated Splunk view page
 ```
 
 ## Data flow
@@ -72,7 +75,7 @@ Run from the repository root, not from this directory, since it orchestrates
 lint/typecheck/test/build/package across the whole workspace:
 
 ```bash
-npm run build             # -> splunk-app/latch/appserver/static/build + templates
+npm run build             # -> splunk-app/latch/appserver/static/pages/latch_app.js
 npm run package            # -> release/latch-<version>.spl + .sha256
 npm run validate-release
 ```

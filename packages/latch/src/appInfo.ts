@@ -5,7 +5,7 @@
  */
 export const APP_DISPLAY_NAME = 'Latch';
 export const APP_FOLDER_NAME = 'latch';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 export const APP_VENDOR = 'adamliq';
 export const APP_DESCRIPTION =
     'Browse the LATCH SIEM onboarding taxonomy, source catalogue, logging patterns and health checks.';

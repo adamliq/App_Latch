@@ -12,24 +12,31 @@ python3 -m venv /tmp/appinspect-venv
 /tmp/appinspect-venv/bin/pip install splunk-appinspect
 
 npm run build && npm run package   # produces release/latch-<version>.spl
-/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.0.0.spl --mode precert
+/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.1.0.spl --mode precert
 ```
 
 `--mode precert` runs the same, stricter rule set used for Splunkbase
 pre-certification (a superset of `--mode test`).
 
-## Last recorded result (splunk-appinspect 4.2.1, `--mode precert`)
+## Last recorded result (splunk-appinspect 4.4.0, `--mode precert`, app v1.1.0)
 
 ```
 error:  0
 failure:  0
 future_failure:  0
 skipped:  0
-not_applicable: 149
+not_applicable: 152
 warning:  3
-success: 97
-Total: 249
+success: 99
+Total: 254
 ```
+
+`check_for_custom_mako_templates` reports `N/A` (not applicable) —
+confirming the Mako-template migration (see below) left no custom Mako
+template in the package. The higher `not_applicable`/`success`/`Total`
+counts here, versus the earlier 1.0.0-era result (`splunk-appinspect`
+4.2.1: 149/97/249), reflect a larger total rule set in the newer
+`splunk-appinspect` release, not new findings in this app.
 
 All 3 warnings are known, accepted, and explained below — none require a
 code change:
@@ -44,6 +51,43 @@ Before a real Splunkbase submission, re-run this check against whatever the
 current `splunk-appinspect` release is (rules and trusted-library lists
 change over time), and re-verify these three warnings are still the only
 findings and still apply for the same reasons.
+
+## Mako templates are deprecated (Splunk Enterprise 10.4) — caught by a newer AppInspect release
+
+Re-running AppInspect with a newer release (4.4.0, vs. 4.2.1 above) surfaced
+a deprecation this app's original packaging missed entirely: app-authored
+Mako templates under `appserver/templates/*.html`, referenced from a view's
+`<view template="appname:/templates/x.html" type="html">`, are deprecated as
+of Splunk Enterprise 10.4. This app originally shipped exactly that pattern
+(`mako/latch_app.html.template` → `appserver/templates/latch_app.html`).
+
+The fix, verified against a real, current scaffold generated with
+`npx @splunk/create@11.2.1` (the official SUIT app generator):
+
+- `default/data/ui/views/latch_app.xml` now references the
+  platform-provided `pages/splunk_ui_app.html` template instead of an
+  app-owned one. This shared template is built into Splunk Web itself —
+  there's no app-side template file to maintain or ship.
+- `pages/splunk_ui_app.html` resolves the compiled entry JS bundle by the
+  **view's own name** at `appserver/static/pages/<view-name>.js`
+  (fixed, unhashed filename) — not a content-hashed name. `webpack.config.js`
+  overrides `output.filename` to the fixed name `latch_app.js` for this
+  reason, while leaving lazy-loaded route chunks (`output.chunkFilename`)
+  content-hashed for normal cache-busting. `scripts/build.js` and
+  `scripts/validate-release.js` both assert the entry bundle is named
+  exactly `latch_app.js` and fail the build/release otherwise.
+- `packages/latch/mako/` (the old template source) and the generated
+  `appserver/templates/` output directory are both gone.
+- `@splunk/react-page` was bumped to 8.5.0, whose `layout()` accepts
+  `theme`/`themeFamily`/`themeDensity` directly; `src/index.tsx` now calls
+  `getUserTheme()` (the current recommended API) instead of manually
+  wrapping the app in `SplunkThemeProvider` with `getThemeOptions(defaultTheme())`.
+
+Verified end-to-end against a real `splunk/splunk:latest` Docker container:
+the app loads, mounts, and renders correctly (Home, Taxonomy Explorer,
+Source Catalogue, Health Checks all confirmed) via this new mechanism, and
+re-running `splunk-appinspect --mode precert` (4.4.0) after the fix no
+longer flags the Mako deprecation.
 
 ## Two real findings this caught and fixed during development
 

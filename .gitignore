@@ -5,8 +5,7 @@ npm-debug.log*
 # Build outputs
 packages/*/build/
 packages/*/coverage/
-splunk-app/latch/appserver/static/build/
-splunk-app/latch/appserver/templates/
+splunk-app/latch/appserver/static/pages/
 dist/
 release/
 *.tgz

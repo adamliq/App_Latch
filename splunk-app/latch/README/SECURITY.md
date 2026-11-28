@@ -11,7 +11,7 @@ to a typical integration app.
 ## Data flow
 
 1. Splunk Web serves the app's compiled JavaScript bundle
-   (`appserver/static/build/latch_app.<hash>.js`) to the browser, the same
+   (`appserver/static/pages/latch_app.js`) to the browser, the same
    way it serves any other app's static assets.
 2. The bundle runs entirely client-side. All taxonomy, source-catalogue,
    logging-pattern, and health-check data is embedded in the bundle at build
@@ -37,7 +37,7 @@ to a typical integration app.
   compiled output and fails the build if it finds a `localhost` dev-server
   URL, webpack hot-reload code, or a source map.
 - **No CDN dependencies.** Every script the app loads comes from the app's
-  own `appserver/static/build/` directory or from Splunk Web's own bundled
+  own `appserver/static/pages/` directory or from Splunk Web's own bundled
   assets (`/config`, `/static/js/i18n.js`, `/i18ncatalog`) — nothing is
   fetched from an external CDN.
 - **Console logging.** Production code contains no `console.log` calls.
@@ -70,7 +70,7 @@ to a typical integration app.
 | SSRF | N/A | App makes no outbound requests at all |
 | Supply-chain compromise (npm) | Mitigated | Dependencies pinned to exact versions, lockfile committed, `npm ci` used in the build; see `THIRD_PARTY_COMPONENTS.md` |
 | Excessive REST permissions | N/A | No REST handler exists |
-| Denial of service via unbounded rendering | Mitigated | Large tables (390-row Health Checks) are paginated client-side |
+| Denial of service via unbounded rendering | Mitigated | Large tables (680-row Health Checks) are paginated client-side |
 | Clickjacking | Inherited from Splunk Web | The app renders inside Splunk Web's own page chrome and is subject to Splunk Web's own frame-ancestors policy |
 
 ## AppInspect

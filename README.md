@@ -46,7 +46,10 @@ or Splunk Cloud Platform as you would any other app. See
 
 This release ports the taxonomy tree browser, source catalogue, logging
 pattern reference, health-check catalogue, and glossary as genuine SUIT/React
-pages. The original tool's interactive viability-assessment calculator,
-logging-pattern advisor wizard, assurance rollup dashboard, CMEI scoring
-assessments, and prompt library are **not yet ported** — see
-`splunk-app/latch/README/RELEASE_NOTES.md` for the full list and rationale.
+pages, with reference data kept in sync with the current upstream source
+(`adamliq/Splunk_Taxonomy`). The upstream tool has since grown a much larger
+set of pages — assessment calculators, a logging-pattern advisor wizard, an
+assurance rollup dashboard, sizing calculators, a Splunk configuration-file
+reference, and more — that are **not yet ported**; see
+`splunk-app/latch/README/RELEASE_NOTES.md` for the full, grouped list and
+rationale.

@@ -47,7 +47,7 @@ Search/filter controls have no invalid state.
 
 ## Known accessibility limitations
 
-- The main content region of long tables (e.g. Health Checks, at ~390 rows)
+- The main content region of long tables (e.g. Health Checks, at ~680 rows)
   is paginated for performance, but the current page's row count is not
   announced via a live region beyond the visible "Showing X of Y" text.
 - Automated accessibility testing (axe or equivalent) has not been run

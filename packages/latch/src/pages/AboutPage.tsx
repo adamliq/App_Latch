@@ -35,11 +35,12 @@ function AboutPage(): React.JSX.Element {
             <Message type="info">
                 <P>
                     This release focuses on the taxonomy browser, source catalogue, logging pattern
-                    reference and health-check catalogue. The interactive viability-assessment
-                    calculator, logging-pattern advisor wizard, assurance rollup dashboard, CMEI
-                    scoring assessments, and prompt library from the original reference tool are not
-                    yet ported to this Splunk UI Toolkit app and are planned for a future release.
-                    See RELEASE_NOTES.md for details.
+                    reference, health-check catalogue, and glossary, with reference data kept in sync
+                    with the current upstream source. The upstream tool has since grown a much larger
+                    set of pages — assessment calculators, a logging-pattern advisor wizard, an
+                    assurance rollup dashboard, sizing calculators, a Splunk configuration-file
+                    reference, and more — that are not yet ported to this Splunk UI Toolkit app and
+                    are candidates for a future release. See RELEASE_NOTES.md for the full list.
                 </P>
             </Message>
 

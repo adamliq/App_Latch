@@ -46,13 +46,12 @@ function listAllFiles(dir, base = dir) {
 }
 
 function assertBuildOutputExists() {
-    const buildDir = path.join(APP_DIR, 'appserver', 'static', 'build');
-    const templateFile = path.join(APP_DIR, 'appserver', 'templates', 'latch_app.html');
+    const buildDir = path.join(APP_DIR, 'appserver', 'static', 'pages');
     if (!fs.existsSync(buildDir) || fs.readdirSync(buildDir).length === 0) {
         throw new Error('No production build output found. Run "npm run build" first.');
     }
-    if (!fs.existsSync(templateFile)) {
-        throw new Error('Generated view template is missing. Run "npm run build" first.');
+    if (!fs.existsSync(path.join(buildDir, 'latch_app.js'))) {
+        throw new Error('Compiled entry bundle (latch_app.js) is missing. Run "npm run build" first.');
     }
 }
 

@@ -49,7 +49,7 @@ const REQUIRED_FILES = [
     'metadata/default.meta',
     'default/data/ui/nav/default.xml',
     'default/data/ui/views/latch_app.xml',
-    'appserver/templates/latch_app.html',
+    'appserver/static/pages/latch_app.js',
 ];
 
 function findLatestPackage() {
@@ -114,17 +114,28 @@ function checkRequiredFiles(appDir) {
 }
 
 function checkBuildAssetsPresent(appDir) {
-    const buildDir = path.join(appDir, 'appserver', 'static', 'build');
+    const buildDir = path.join(appDir, 'appserver', 'static', 'pages');
     if (!fs.existsSync(buildDir)) {
-        throw new Error('appserver/static/build is missing from the package.');
+        throw new Error('appserver/static/pages is missing from the package.');
     }
     const jsFiles = fs.readdirSync(buildDir).filter((f) => f.endsWith('.js'));
     if (jsFiles.length === 0) {
-        throw new Error('No compiled JavaScript assets found in appserver/static/build.');
+        throw new Error('No compiled JavaScript assets found in appserver/static/pages.');
     }
-    const hashedNames = jsFiles.filter((f) => /\.[0-9a-f]{16,20}\.js$/.test(f) || /^latch_app\.[0-9a-f]+\.js$/.test(f));
-    if (hashedNames.length === 0) {
-        console.warn('Warning: no content-hashed asset filenames detected among', jsFiles);
+    if (!jsFiles.includes('latch_app.js')) {
+        throw new Error(
+            'appserver/static/pages/latch_app.js is missing: the entry bundle must keep this ' +
+                'exact, unhashed filename so the platform-provided pages/splunk_ui_app.html ' +
+                'template can resolve it by view name.'
+        );
+    }
+    // Lazily-loaded chunks (everything except the named entry bundle) should
+    // still be content-hashed so stale cached chunks are never served after
+    // an upgrade.
+    const chunkFiles = jsFiles.filter((f) => f !== 'latch_app.js');
+    const hashedChunks = chunkFiles.filter((f) => /\.[0-9a-f]{16,20}\.js$/.test(f));
+    if (chunkFiles.length > 0 && hashedChunks.length === 0) {
+        console.warn('Warning: no content-hashed lazy-chunk filenames detected among', chunkFiles);
     }
 }
 

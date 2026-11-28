@@ -13,7 +13,7 @@
 ## Runtime dependencies
 
 None beyond Splunk Web itself. The app ships pre-built, minified JavaScript
-under `appserver/static/build/`; **Node.js and npm are build-time
+under `appserver/static/pages/`; **Node.js and npm are build-time
 dependencies only** and are not required, invoked, or bundled at runtime.
 There is no modular input, custom search command, REST handler, or KV Store
 collection — the app has no backend component at all.
