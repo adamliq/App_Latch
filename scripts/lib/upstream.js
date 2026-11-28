@@ -1,0 +1,218 @@
+/*
+ * Shared access to the upstream single-file HTML tool
+ * (adamliq/Splunk_Taxonomy) that this app is ported from.
+ *
+ * The upstream tool embeds its reference data as JavaScript declarations
+ * (array/object literals, plus a few values computed from other
+ * declarations) inside one large <script> block. Rather than slicing that
+ * script by line number, this module parses it with a real JavaScript
+ * parser and evaluates only the named top-level declarations a caller asks
+ * for, in an isolated VM context. The source file is part of this
+ * repository, not external input, so evaluating it at build time is safe.
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const parse5 = require('parse5');
+const babelParser = require('@babel/parser');
+
+const SOURCE_PATH = path.join(
+    __dirname,
+    '..',
+    '..',
+    'SplunkTaxonomy-LATCH-TAX07-ICD-CDC-INP-What-Activity-Target.html'
+);
+
+let cachedHtml = null;
+let cachedDocument = null;
+let cachedScript = null;
+let cachedBindings = null;
+let cachedMutations = null;
+
+function loadHtml() {
+    if (cachedHtml === null) {
+        cachedHtml = fs.readFileSync(SOURCE_PATH, 'utf8');
+    }
+    return cachedHtml;
+}
+
+function parseDocument() {
+    if (cachedDocument === null) {
+        cachedDocument = parse5.parse(loadHtml());
+    }
+    return cachedDocument;
+}
+
+function attr(node, name) {
+    const found = (node.attrs || []).find((a) => a.name === name);
+    return found ? found.value : undefined;
+}
+
+function hasClass(node, className) {
+    return (attr(node, 'class') || '').split(/\s+/).includes(className);
+}
+
+function textContent(node) {
+    if (node.nodeName === '#text') return node.value;
+    return (node.childNodes || []).map(textContent).join('');
+}
+
+function findAll(node, predicate, results = []) {
+    if (predicate(node)) results.push(node);
+    (node.childNodes || []).forEach((child) => findAll(child, predicate, results));
+    if (node.content) findAll(node.content, predicate, results);
+    return results;
+}
+
+function findFirst(node, predicate) {
+    if (predicate(node)) return node;
+    for (const child of node.childNodes || []) {
+        const found = findFirst(child, predicate);
+        if (found) return found;
+    }
+    if (node.content) return findFirst(node.content, predicate);
+    return null;
+}
+
+function getElementById(id) {
+    return findFirst(parseDocument(), (node) => attr(node, 'id') === id);
+}
+
+/** The text of the single large inline <script> holding the app's code and data. */
+function getScriptSource() {
+    if (cachedScript === null) {
+        const scripts = findAll(parseDocument(), (node) => node.tagName === 'script' && !attr(node, 'src'));
+        const largest = scripts
+            .map((node) => textContent(node))
+            .sort((a, b) => b.length - a.length)[0];
+        if (!largest) throw new Error('No inline <script> found in the upstream HTML.');
+        cachedScript = largest;
+    }
+    return cachedScript;
+}
+
+/**
+ * Index of the script's top-level bindings: name -> the source text of the
+ * whole statement that declares it, plus its position (so dependent
+ * statements can be replayed in their original order).
+ */
+function topLevelBindings() {
+    if (cachedBindings === null) {
+        const source = getScriptSource();
+        const program = babelParser.parse(source, {
+            sourceType: 'script',
+            errorRecovery: false,
+            allowReturnOutsideFunction: false,
+        }).program;
+        cachedBindings = new Map();
+        cachedMutations = new Map();
+        program.body.forEach((statement, index) => {
+            const record = { index, start: statement.start, end: statement.end, type: statement.type };
+            if (statement.type === 'VariableDeclaration') {
+                statement.declarations.forEach((declarator) => {
+                    if (declarator.id.type === 'Identifier') {
+                        cachedBindings.set(declarator.id.name, { ...record, kind: statement.kind });
+                    }
+                });
+            } else if (statement.type === 'FunctionDeclaration' || statement.type === 'ClassDeclaration') {
+                cachedBindings.set(statement.id.name, { ...record, kind: statement.type });
+            } else if (statement.type === 'ExpressionStatement') {
+                const target = mutatedIdentifier(statement.expression);
+                if (target) {
+                    if (!cachedMutations.has(target)) cachedMutations.set(target, []);
+                    cachedMutations.get(target).push(record);
+                }
+            }
+        });
+    }
+    return cachedBindings;
+}
+
+/**
+ * For a top-level expression statement, the identifier it mutates in place
+ * (`X.push(...)`, `X.unshift(...)`, `X.splice(...)`, `X.prop = ...`,
+ * `X[key] = ...`), if any — so evaluating a binding can replay the
+ * statements that add to it after its declaration (e.g. `nodes.push(...)`).
+ */
+function mutatedIdentifier(expression) {
+    if (
+        expression.type === 'CallExpression' &&
+        expression.callee.type === 'MemberExpression' &&
+        expression.callee.object.type === 'Identifier' &&
+        ['push', 'unshift', 'splice'].includes(expression.callee.property.name)
+    ) {
+        return expression.callee.object.name;
+    }
+    if (
+        expression.type === 'AssignmentExpression' &&
+        expression.left.type === 'MemberExpression' &&
+        expression.left.object.type === 'Identifier'
+    ) {
+        return expression.left.object.name;
+    }
+    return null;
+}
+
+function mutationsOf(name) {
+    topLevelBindings();
+    return cachedMutations.get(name) || [];
+}
+
+function bindingSource(name) {
+    const binding = topLevelBindings().get(name);
+    if (!binding) throw new Error(`Upstream script has no top-level declaration named "${name}".`);
+    return getScriptSource().slice(binding.start, binding.end);
+}
+
+/**
+ * Evaluates the named top-level declarations (in their original source
+ * order, so later ones can reference earlier ones) inside a fresh VM context
+ * and returns their values. `context` supplies any other globals they need,
+ * e.g. already-extracted data they're computed from.
+ */
+function evaluateBindings(names, context = {}) {
+    const bindings = topLevelBindings();
+    const statements = [...new Set(names)]
+        .flatMap((name) => {
+            const binding = bindings.get(name);
+            if (!binding) throw new Error(`Upstream script has no top-level declaration named "${name}".`);
+            return [binding, ...mutationsOf(name)];
+        })
+        .filter((binding, i, all) => all.findIndex((other) => other.index === binding.index) === i)
+        .sort((a, b) => a.index - b.index)
+        .map((binding) => getScriptSource().slice(binding.start, binding.end));
+    const sandbox = { ...context };
+    vm.createContext(sandbox);
+    const exportExpression = `({ ${[...new Set(names)].join(', ')} })`;
+    return vm.runInContext(`${statements.join('\n')}\n${exportExpression}`, sandbox, {
+        timeout: 30000,
+    });
+}
+
+/** Convenience wrapper for a single declaration. */
+function evaluateBinding(name, context = {}) {
+    return evaluateBindings([name], context)[name];
+}
+
+/** Round-trips a value through JSON so it's a plain, serialisable structure. */
+function toPlain(value) {
+    return JSON.parse(JSON.stringify(value));
+}
+
+module.exports = {
+    SOURCE_PATH,
+    loadHtml,
+    parseDocument,
+    attr,
+    hasClass,
+    textContent,
+    findAll,
+    findFirst,
+    getElementById,
+    getScriptSource,
+    topLevelBindings,
+    bindingSource,
+    evaluateBindings,
+    evaluateBinding,
+    toPlain,
+};

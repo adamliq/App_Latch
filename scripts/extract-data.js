@@ -1,113 +1,94 @@
 #!/usr/bin/env node
 /*
- * One-time extraction of the embedded reference data from the upstream
- * static HTML tool (adamliq/splunk_taxonomy) into standalone JSON files
- * consumed by the SUIT frontend. Not part of the production build; run
- * manually when the source HTML changes, and re-check the line numbers
- * below against the new file first (they're exact-line markers, not a
- * parser, since the source embeds its data as literal JS, not JSON).
+ * Extracts the reference data embedded in the upstream static HTML tool
+ * (adamliq/Splunk_Taxonomy) into standalone JSON files consumed by the SUIT
+ * frontend. Not part of the production build: run it (and
+ * scripts/extract-content.js) whenever the source HTML is refreshed, then
+ * review and commit the regenerated JSON.
+ *
+ * Declarations are located by name with a real JavaScript parser (see
+ * scripts/lib/upstream.js), so this keeps working when the upstream file's
+ * line numbers shift between versions.
  */
 const fs = require('fs');
 const path = require('path');
-const vm = require('vm');
+const upstream = require('./lib/upstream');
 
-const SRC = path.join(
-    __dirname,
-    '..',
-    'SplunkTaxonomy-LATCH-TAX07-ICD-CDC-INP-What-Activity-Target.html'
-);
 const OUT_DIR = path.join(__dirname, '..', 'packages', 'latch', 'src', 'data', 'generated');
 
-const lines = fs.readFileSync(SRC, 'utf8').split('\n');
-
-function extractArrayLiteral(lineNumber1Based, varName) {
-    const line = lines[lineNumber1Based - 1];
-    const marker = `const ${varName} = `;
-    const pushMarker = `${varName}.push(...`;
-    let body;
-    if (line.startsWith(marker)) {
-        body = line.slice(marker.length).replace(/;\s*$/, '');
-    } else if (line.startsWith(pushMarker)) {
-        body = line.slice(pushMarker.length).replace(/\)\s*;\s*$/, '');
-    } else {
-        throw new Error(`Line ${lineNumber1Based} does not start with expected marker for ${varName}: ${line.slice(0, 80)}`);
-    }
-    return JSON.parse(body);
+function writeJson(fileName, value) {
+    fs.writeFileSync(path.join(OUT_DIR, fileName), JSON.stringify(upstream.toPlain(value)));
 }
 
-/** Extracts a `const NAME = ... ;` or `const NAME = (() => { ... })();` block
- * spanning multiple lines, by slicing between the declaration and a closing
- * line, then evaluating it in a fresh VM context with the given bindings
- * available (the source is part of our own repository, not external input,
- * so evaluating it is safe). */
-function extractMultilineExpression(startLine1Based, varName, endMarker, context = {}) {
-    const startIdx = startLine1Based - 1;
-    const declPrefix = `const ${varName} = `;
-    if (!lines[startIdx].startsWith(declPrefix)) {
-        throw new Error(`Unexpected start line for ${varName}: ${lines[startIdx]}`);
-    }
-    let endIdx = startIdx;
-    for (let i = startIdx; i < lines.length; i += 1) {
-        if (lines[i].trim() === endMarker) {
-            endIdx = i;
-            break;
-        }
-    }
-    const chunk = [lines[startIdx].slice(declPrefix.length), ...lines.slice(startIdx + 1, endIdx + 1)]
-        .join('\n')
-        .replace(/;\s*$/, '');
-    const sandbox = { ...context, __result: undefined };
-    vm.createContext(sandbox);
-    vm.runInContext(`__result = (${chunk});`, sandbox);
-    return sandbox.__result;
+function count(value) {
+    if (Array.isArray(value)) return `${value.length} rows`;
+    return `${Object.keys(value).length} keys`;
 }
 
-fs.mkdirSync(OUT_DIR, { recursive: true });
+/** Each output file and the upstream declaration(s) it's produced from. */
+const SIMPLE_OUTPUTS = [
+    // [output file, declaration name]
+    ['logging-patterns.json', 'loggingPatternTableData'],
+    ['source-catalogue.json', 'siemSourceCatalogueData'],
+    ['framework-concepts.json', 'frameworkConcepts'],
+    ['splunk-ports.json', 'splunkPortsTableData'],
+    ['network-flows.json', 'networkFlowsTableData'],
+    ['cisa-questions.json', 'questionsTableData'],
+    ['soc-metrics.json', 'socMetricsTableData'],
+    ['splunk-api-atlas.json', 'splunkApiAtlas'],
+    ['conf-spec-index.json', 'CONF_SPEC_INDEX'],
+    ['viability-register.json', 'viabilityAssessmentData'],
+    ['catalogue-mappings.json', 'sourceCatalogueMappings'],
+];
 
-// Primary taxonomy node array, plus a second push() of supplementary nodes.
-const nodesPrimary = extractArrayLiteral(20207, 'nodes');
-const nodesExtra = extractArrayLiteral(20230, 'nodes');
-const nodes = [...nodesPrimary, ...nodesExtra];
-fs.writeFileSync(path.join(OUT_DIR, 'taxonomy-nodes.json'), JSON.stringify(nodes));
-console.log(`taxonomy-nodes.json: ${nodes.length} nodes`);
+function main() {
+    fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const loggingPatternTableData = extractArrayLiteral(26115, 'loggingPatternTableData');
-fs.writeFileSync(
-    path.join(OUT_DIR, 'logging-patterns.json'),
-    JSON.stringify(loggingPatternTableData)
-);
-console.log(`logging-patterns.json: ${loggingPatternTableData.length} rows`);
+    // `nodes` is declared once and then extended by a later top-level
+    // nodes.push(...) statement; evaluateBindings replays both.
+    const { nodes } = upstream.evaluateBindings(['nodes']);
+    writeJson('taxonomy-nodes.json', nodes);
+    console.log(`taxonomy-nodes.json: ${nodes.length} nodes`);
 
-const siemSourceCatalogueData = extractArrayLiteral(26160, 'siemSourceCatalogueData');
-fs.writeFileSync(
-    path.join(OUT_DIR, 'source-catalogue.json'),
-    JSON.stringify(siemSourceCatalogueData)
-);
-console.log(`source-catalogue.json: ${siemSourceCatalogueData.length} rows`);
+    // Computed from `nodes` plus a legacy per-source/category lookup table.
+    const { sourceEventTypeMatrixData } = upstream.evaluateBindings(
+        ['legacySourceEventTypeMatrixData', 'sourceEventTypeMatrixData'],
+        { nodes }
+    );
+    writeJson('source-event-types.json', sourceEventTypeMatrixData);
+    console.log(`source-event-types.json: ${sourceEventTypeMatrixData.length} rows`);
 
-// sourceEventTypeMatrixData is now computed (an IIFE over `nodes` and a
-// legacy per-source/category lookup table), not a flat literal, so it's
-// evaluated rather than JSON.parse'd.
-const legacySourceEventTypeMatrixData = extractArrayLiteral(26161, 'legacySourceEventTypeMatrixData');
-const sourceEventTypeMatrixData = extractMultilineExpression(
-    26162,
-    'sourceEventTypeMatrixData',
-    '})();',
-    { nodes, legacySourceEventTypeMatrixData }
-);
-fs.writeFileSync(
-    path.join(OUT_DIR, 'source-event-types.json'),
-    JSON.stringify(sourceEventTypeMatrixData)
-);
-console.log(`source-event-types.json: ${sourceEventTypeMatrixData.length} rows`);
+    SIMPLE_OUTPUTS.forEach(([fileName, name]) => {
+        const value = upstream.evaluateBinding(name);
+        writeJson(fileName, value);
+        console.log(`${fileName}: ${count(value)}`);
+    });
 
-// frameworkConcepts spans multiple lines and uses unquoted object keys (a JS
-// literal, not strict JSON), so it's evaluated rather than JSON.parse'd too.
-const frameworkConcepts = extractMultilineExpression(29366, 'frameworkConcepts', '];');
-fs.writeFileSync(
-    path.join(OUT_DIR, 'framework-concepts.json'),
-    JSON.stringify(frameworkConcepts)
-);
-console.log(`framework-concepts.json: ${frameworkConcepts.length} rows`);
+    // Roles & capabilities: the role/capability matrix plus the small lookup
+    // tables the upstream role tools use alongside it.
+    const roles = upstream.evaluateBindings([
+        'rolesTableColumns',
+        'rolesColumnOrder',
+        'rolesTableData',
+        'ROLE_UNASSIGNED_CAPABILITIES',
+        'ROLE_IMPORTS',
+        'ROLE_GRANT_ADDED',
+        'ROLE_GRANT_UNRECORDED',
+        'CAPABILITY_PREREQUISITES',
+    ]);
+    writeJson('roles.json', {
+        columns: roles.rolesTableColumns,
+        columnOrder: roles.rolesColumnOrder,
+        rows: roles.rolesTableData,
+        unassignedCapabilities: roles.ROLE_UNASSIGNED_CAPABILITIES,
+        imports: roles.ROLE_IMPORTS,
+        grantAdded: roles.ROLE_GRANT_ADDED,
+        grantUnrecorded: roles.ROLE_GRANT_UNRECORDED,
+        capabilityPrerequisites: roles.CAPABILITY_PREREQUISITES,
+    });
+    console.log(`roles.json: ${roles.rolesTableData.length} rows`);
 
-console.log('Done.');
+    console.log('Done.');
+}
+
+main();

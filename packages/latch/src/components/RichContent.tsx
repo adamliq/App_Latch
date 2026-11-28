@@ -1,0 +1,343 @@
+import React, { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import styled from 'styled-components';
+import Link from '@splunk/react-ui/Link';
+import { mixins, variables } from '@splunk/themes';
+
+import type { RichNode, RichProps } from '../types/richContent';
+
+/**
+ * Renders the static content extracted from the upstream HTML tool (see
+ * scripts/extract-content.js) as React elements. Content is never injected
+ * as HTML: each node is an element tree that is re-checked here against the
+ * same tag/attribute allowlist the extractor enforces.
+ *
+ * Internal links carry an app route (`to`) and optional `section` (an
+ * element id on the target page), rendered as hash-router links such as
+ * `#/reference/eccs?section=eccs-dimensions`. External links open in a new
+ * context via SUIT's Link.
+ */
+
+const ALLOWED_TAGS = new Set([
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+    'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col',
+    'a', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'sub', 'sup', 'code', 'pre', 'kbd', 'samp',
+    'var', 'mark', 'abbr', 'blockquote', 'q', 'cite', 'figure', 'figcaption', 'details', 'summary',
+    'span', 'div', 'section', 'article', 'aside', 'header', 'footer', 'nav', 'time',
+]);
+
+const VOID_TAGS = new Set(['br', 'hr', 'col']);
+
+const ALLOWED_PROPS = new Set([
+    'id', 'className', 'colSpan', 'rowSpan', 'scope', 'start', 'title', 'open', 'dateTime',
+    'aria-label', 'role', 'tabIndex',
+]);
+
+// Upstream content uses h3/h4 for sections inside a page whose title is the
+// SUIT level-2 Heading, so headings keep their levels for a correct outline.
+
+/** Element id prefix, so extracted ids can't collide with Splunk Web's own DOM. */
+export const RICH_ID_PREFIX = 'latch-';
+
+export function richElementId(id: string): string {
+    return `${RICH_ID_PREFIX}${id}`;
+}
+
+export function sectionHref(to: string, section?: string): string {
+    return `#${to}${section ? `?section=${encodeURIComponent(section)}` : ''}`;
+}
+
+function isProps(value: unknown): value is RichProps {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSafeExternalHref(href: unknown): href is string {
+    return typeof href === 'string' && /^(https?:|mailto:)/i.test(href);
+}
+
+function isSafeRoute(to: unknown): to is string {
+    return typeof to === 'string' && /^\/[A-Za-z0-9/_-]*$/.test(to);
+}
+
+function sanitizeProps(props: RichProps): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    Object.entries(props).forEach(([name, value]) => {
+        if (!ALLOWED_PROPS.has(name)) return;
+        if (name === 'id' && typeof value === 'string') {
+            result.id = richElementId(value);
+        } else if (name === 'tabIndex') {
+            result.tabIndex = 0;
+        } else if (name === 'role') {
+            if (value === 'region') result.role = 'region';
+        } else {
+            result[name] = value;
+        }
+    });
+    return result;
+}
+
+function renderChildren(children: RichNode[]): React.ReactNode[] {
+    return children.map((child, index) => renderRichNode(child, index));
+}
+
+function isPlainLeftClick(event: React.MouseEvent): boolean {
+    return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+interface InternalLinkProps {
+    to: string;
+    section?: string;
+    children: React.ReactNode;
+}
+
+/**
+ * A SUIT Link to an in-app route. It keeps a real `href` (so open-in-new-tab
+ * and copy-link work) but navigates through the router on a plain click.
+ */
+export function InternalLink({ to, section, children }: InternalLinkProps): React.JSX.Element {
+    const navigate = useNavigate();
+    return (
+        <Link
+            to={sectionHref(to, section)}
+            onClick={(event: React.MouseEvent) => {
+                if (!isPlainLeftClick(event)) return;
+                event.preventDefault();
+                navigate({ pathname: to, search: section ? `?section=${encodeURIComponent(section)}` : '' });
+            }}
+        >
+            {children}
+        </Link>
+    );
+}
+
+function renderLink(props: RichProps, children: RichNode[], key: React.Key): React.ReactNode {
+    const content = renderChildren(children);
+    if (isSafeRoute(props.to)) {
+        const section = typeof props.section === 'string' ? props.section : undefined;
+        return (
+            <InternalLink key={key} to={props.to} section={section}>
+                {content}
+            </InternalLink>
+        );
+    }
+    if (isSafeExternalHref(props.href)) {
+        return (
+            <Link key={key} to={props.href} openInNewContext>
+                {content}
+            </Link>
+        );
+    }
+    return <React.Fragment key={key}>{content}</React.Fragment>;
+}
+
+/** Renders one extracted node (exported for components that render node lists piecemeal). */
+export function renderRichNode(node: RichNode, key: React.Key): React.ReactNode {
+    if (typeof node === 'string') return node;
+    if (!Array.isArray(node) || typeof node[0] !== 'string') return null;
+    const [tag, maybeProps, ...rest] = node as [string, ...unknown[]];
+    const props = isProps(maybeProps) ? maybeProps : {};
+    const children = (isProps(maybeProps) ? rest : [maybeProps, ...rest]).filter(
+        (child) => child !== undefined
+    ) as RichNode[];
+
+    if (tag === 'a') return renderLink(props, children, key);
+    if (!ALLOWED_TAGS.has(tag)) return <React.Fragment key={key}>{renderChildren(children)}</React.Fragment>;
+
+    const elementProps: Record<string, unknown> = { key, ...sanitizeProps(props) };
+    if (VOID_TAGS.has(tag)) return React.createElement(tag, elementProps);
+    return React.createElement(tag, elementProps, ...renderChildren(children));
+}
+
+/** Plain-text rendering of a node list (for search indexes and accessible names). */
+export function richText(nodes: RichNode[]): string {
+    return nodes
+        .map((node) => {
+            if (typeof node === 'string') return node;
+            if (!Array.isArray(node)) return '';
+            const [, maybeProps, ...rest] = node as [string, ...unknown[]];
+            const children = (isProps(maybeProps) ? rest : [maybeProps, ...rest]) as RichNode[];
+            return richText(children.filter((child) => child !== undefined));
+        })
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+export const RichContentRoot = styled.div`
+    ${mixins.typography('body')};
+    color: ${variables.contentColorDefault};
+    overflow-wrap: break-word;
+
+    & :is(p, ul, ol, dl, pre, table, details, figure, blockquote, section, .eccs-table-wrap):not(:last-child) {
+        margin-block-end: ${variables.spacingMedium};
+    }
+    h1 { ${mixins.typography('title2')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
+    h2 { ${mixins.typography('title3')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
+    h3 { ${mixins.typography('title4')}; margin: ${variables.spacingLarge} 0 ${variables.spacingSmall}; }
+    h4 { ${mixins.typography('title5')}; margin: ${variables.spacingMedium} 0 ${variables.spacingSmall}; }
+    h5, h6 { ${mixins.typography('title6')}; margin: ${variables.spacingMedium} 0 ${variables.spacingXSmall}; }
+    > :first-child { margin-top: 0; }
+
+    ul, ol { padding-inline-start: 1.5em; margin-top: 0; }
+    li + li { margin-top: ${variables.spacingXSmall}; }
+    dt { font-weight: ${variables.fontWeightSemiBold}; }
+    dd { margin: 0 0 ${variables.spacingSmall} 1.5em; }
+    strong, b { font-weight: ${variables.fontWeightBold}; }
+    hr { border: 0; border-top: 1px solid ${variables.borderColor}; }
+
+    code, kbd, samp {
+        ${mixins.typography('monoSmallBody')};
+        background: ${variables.backgroundColorSection};
+        border-radius: ${variables.borderRadius};
+        padding: 0 0.25em;
+    }
+    pre {
+        ${mixins.typography('monoSmallBody')};
+        background: ${variables.backgroundColorSection};
+        border: 1px solid ${variables.borderColorWeak};
+        border-radius: ${variables.borderRadius};
+        padding: ${variables.spacingSmall} ${variables.spacingMedium};
+        overflow-x: auto;
+        white-space: pre-wrap;
+        margin-top: 0;
+    }
+    pre code { background: none; padding: 0; }
+
+    blockquote {
+        margin: 0;
+        padding-inline-start: ${variables.spacingMedium};
+        border-inline-start: 3px solid ${variables.borderColorStrong};
+        color: ${variables.contentColorMuted};
+    }
+
+    details > summary { cursor: pointer; color: ${variables.contentColorLink}; }
+    details[open] > summary { margin-bottom: ${variables.spacingXSmall}; }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        ${mixins.typography('smallBody')};
+    }
+    th, td {
+        border: 1px solid ${variables.borderColorWeak};
+        padding: ${variables.spacingXSmall} ${variables.spacingSmall};
+        text-align: left;
+        vertical-align: top;
+    }
+    th {
+        background: ${variables.backgroundColorSection};
+        font-weight: ${variables.fontWeightSemiBold};
+    }
+    tbody tr:nth-child(even) td { background: ${variables.backgroundColorHover}; }
+    caption { caption-side: bottom; color: ${variables.contentColorMuted}; padding-top: ${variables.spacingXSmall}; }
+
+    .eccs-table-wrap {
+        overflow-x: auto;
+        max-width: 100%;
+        &:focus-visible { outline: 2px solid ${variables.focusColor}; outline-offset: 2px; }
+    }
+
+    .eyebrow {
+        ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .eccs-detail-section { scroll-margin-top: ${variables.spacingLarge}; }
+    .eccs-note, .eccs-interpretation, .xref-note {
+        border-inline-start: 3px solid ${variables.contentColorInfo};
+        background: ${variables.backgroundColorSection};
+        padding: ${variables.spacingSmall} ${variables.spacingMedium};
+        border-radius: ${variables.borderRadius};
+    }
+    .eccs-formula, .eccs-score-line {
+        ${mixins.typography('monoBody')};
+        background: ${variables.backgroundColorSection};
+        padding: ${variables.spacingSmall} ${variables.spacingMedium};
+        border-radius: ${variables.borderRadius};
+        overflow-x: auto;
+    }
+    .eccs-dimensions, .eccs-value-grid, .method-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: ${variables.spacingMedium};
+    }
+    .eccs-dimension, .eccs-value-card, .method-card {
+        border: 1px solid ${variables.borderColor};
+        border-radius: ${variables.borderRadius};
+        padding: ${variables.spacingMedium};
+        background: ${variables.backgroundColorPage};
+        > :last-child { margin-bottom: 0; }
+        h4 { margin-top: 0; }
+    }
+    .eccs-dimension { display: flex; gap: ${variables.spacingSmall}; }
+    .eccs-dimension-number {
+        ${mixins.typography('title4')};
+        color: ${variables.contentColorMuted};
+        min-width: 1.5em;
+    }
+    .method-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${variables.spacingXSmall} ${variables.spacingMedium};
+    }
+
+    nav.eccs-subsection-nav, .spec-stanza-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: ${variables.spacingXSmall} ${variables.spacingMedium};
+        ${mixins.typography('smallBody')};
+    }
+
+    .spec-stanza { scroll-margin-top: ${variables.spacingLarge}; }
+    .spec-type {
+        display: inline-block;
+        color: ${variables.contentColorMuted};
+        margin-inline-end: ${variables.spacingXSmall};
+    }
+    .spec-first { display: block; }
+    .spec-more > summary { ${mixins.typography('smallBody')}; color: ${variables.contentColorLink}; }
+    .spec-nested { margin-inline-start: 1.5em; list-style-type: circle; }
+    .spec-muted, .spec-source { color: ${variables.contentColorMuted}; }
+    .spec-table td:first-child { white-space: nowrap; }
+
+    .xref-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: ${variables.spacingXSmall}; }
+    .xref-label { color: ${variables.contentColorMuted}; }
+    .xref-chip {
+        display: inline-block;
+        border: 1px solid ${variables.borderColor};
+        border-radius: 999px;
+        padding: 0 ${variables.spacingSmall};
+    }
+    .prompt-body { white-space: pre-wrap; }
+`;
+
+/**
+ * Scrolls to `?section=<id>` (an extracted element id) whenever the route's
+ * search string changes, so deep links into long articles land in place.
+ */
+export function useScrollToSection(ready = true): void {
+    const location = useLocation();
+    useEffect(() => {
+        if (!ready) return;
+        const section = new URLSearchParams(location.search).get('section');
+        if (!section) return;
+        const element = document.getElementById(richElementId(section));
+        if (!element) return;
+        if (element.tagName === 'DETAILS') (element as HTMLDetailsElement).open = true;
+        element.scrollIntoView?.({ block: 'start' });
+        if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
+        element.focus({ preventScroll: true });
+    }, [location.search, location.pathname, ready]);
+}
+
+interface RichContentProps {
+    nodes: RichNode[];
+    className?: string;
+}
+
+function RichContent({ nodes, className }: RichContentProps): React.JSX.Element {
+    return <RichContentRoot className={className}>{renderChildren(nodes)}</RichContentRoot>;
+}
+
+export default RichContent;

@@ -11,6 +11,7 @@ import Message from '@splunk/react-ui/Message';
 import styled from 'styled-components';
 import { variables } from '@splunk/themes';
 
+import PageHeader from '../components/PageHeader';
 import { frameworkConcepts, frameworkConceptCategories } from '../services/frameworkConceptService';
 
 const Toolbar = styled.div`
@@ -30,7 +31,7 @@ const Example = styled.p`
     font-size: ${variables.fontSizeSmall};
 `;
 
-function ReferencePage(): React.JSX.Element {
+function ConceptsPage(): React.JSX.Element {
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState('');
 
@@ -49,8 +50,11 @@ function ReferencePage(): React.JSX.Element {
 
     return (
         <div>
-            <Heading level={2}>Glossary</Heading>
-            <P>Definitions for the framework terms used across the taxonomy, source catalogue and health checks.</P>
+            <PageHeader
+                eyebrow="Reference · Glossary"
+                title="Concepts & definitions"
+                summary="Authoritative short definitions for terms introduced by the framework."
+            />
             <Toolbar>
                 <ControlGroup label="Search" labelPosition="left" hideLabel>
                     <Text
@@ -58,7 +62,7 @@ function ReferencePage(): React.JSX.Element {
                         value={query}
                         onChange={(_event, data) => setQuery(data.value)}
                         canClear
-                        aria-label="Search glossary"
+                        aria-label="Search concepts and definitions"
                     />
                 </ControlGroup>
                 <ControlGroup label="Category" labelPosition="left" hideLabel>
@@ -76,7 +80,7 @@ function ReferencePage(): React.JSX.Element {
             </Toolbar>
             {filtered.length === 0 ? (
                 <Message type="info">
-                    <P>No glossary terms match the current search and filter.</P>
+                    <P>No concepts match the current search and filter.</P>
                 </Message>
             ) : (
                 <CardLayout gutterSize={16} cardMinWidth={280} wrapCards>
@@ -100,4 +104,4 @@ function ReferencePage(): React.JSX.Element {
     );
 }
 
-export default ReferencePage;
+export default ConceptsPage;
