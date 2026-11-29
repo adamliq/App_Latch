@@ -36,6 +36,7 @@ import {
     normalizeS3cState,
     projectCosts,
     recommendations,
+    restoreSavedScenarios,
     s3cInt,
     s3cMoney,
     s3cNum,
@@ -43,7 +44,7 @@ import {
     setPath,
     storageGrowth,
 } from '../services/s3Calculator';
-import type { S3cField, S3cResults, S3cScenario, S3cState, S3cTone } from '../services/s3Calculator';
+import type { S3cField, S3cResults, S3cSavedScenario, S3cScenario, S3cState, S3cTone } from '../services/s3Calculator';
 import type { RichNode } from '../types/richContent';
 import { downloadFile, toCsv } from '../utils/csv';
 import { readStorage, writeStorage } from '../utils/storage';
@@ -52,12 +53,6 @@ const STATE_KEY = 'latch.s3calc.state.v1';
 const SCENARIOS_KEY = 'latch.s3calc.scenarios.v1';
 /** The calculator opens on its inputs and its answer; the rest is a click (or "Go to section") away. */
 const OPEN_AT_START = ['s3c-overview', 's3c-volume', 's3c-cost-summary'];
-
-interface SavedScenario {
-    id: string;
-    name: string;
-    state: unknown;
-}
 
 /* ---------- the page content, split into its sections ---------- */
 
@@ -471,7 +466,7 @@ function BreakEvenOutput({ state, results }: { state: S3cState; results: S3cResu
 function S3CalculatorPage(): React.JSX.Element {
     const [state, setState] = useState<S3cState>(() => normalizeS3cState(readStorage(STATE_KEY, {})));
     const [drafts, setDrafts] = useState<Record<string, number | undefined>>({});
-    const [saved, setSaved] = useState<SavedScenario[]>(() => readStorage<SavedScenario[]>(SCENARIOS_KEY, []));
+    const [saved, setSaved] = useState<S3cSavedScenario[]>(() => restoreSavedScenarios(readStorage<unknown>(SCENARIOS_KEY, [])));
     const [notes, setNotes] = useState<Record<string, string>>({});
     const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(OPEN_AT_START.map((id) => [id, true])));
     const [dialog, setDialog] = useState<{ kind: 'reset' } | { kind: 'rename' | 'delete'; id: string; name: string } | null>(null);

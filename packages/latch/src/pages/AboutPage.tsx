@@ -2,18 +2,10 @@ import React from 'react';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import DefinitionList from '@splunk/react-ui/DefinitionList';
-import Message from '@splunk/react-ui/Message';
-import styled from 'styled-components';
 import * as splunkConfig from '@splunk/splunk-utils/config';
-import { variables } from '@splunk/themes';
 
 import { renderDefinitionRows } from '../components/DefinitionRows';
 import { APP_DISPLAY_NAME, APP_VERSION, APP_VENDOR, APP_DESCRIPTION } from '../appInfo';
-
-const List = styled.ul`
-    margin: ${variables.spacingSmall} 0 0;
-    padding-inline-start: 1.5em;
-`;
 
 function AboutPage(): React.JSX.Element {
     return (
@@ -35,26 +27,24 @@ function AboutPage(): React.JSX.Element {
             <P>
                 All content in this app — the taxonomy, catalogues, patterns, health checks, reference
                 articles and calculator models — is bundled with the app as static reference data,
-                extracted from the upstream LATCH tool. Calculators run entirely in your browser: no
-                external network calls, credentials, or Splunk indexes are required. The S3 &amp;
-                Federated Search cost calculator remembers its inputs and saved scenarios in this
-                browser&apos;s local storage only.
+                extracted from the upstream LATCH tool. Calculators and tools run entirely in your
+                browser: no external network calls, credentials, or Splunk indexes are required.
+            </P>
+            <P>
+                Work you enter is kept in this browser&apos;s local storage only, never sent to Splunk or
+                anywhere else: the S3 &amp; Federated Search cost calculator&apos;s inputs and saved
+                scenarios, the logging pattern advisor&apos;s implementation checklists, the component ports
+                matrix&apos;s custom ports, the input coverage trackers and the onboarding journey tracker.
+                Each tool&apos;s export downloads a file you choose to keep.
             </P>
 
-            <Heading level={3}>Known limitations in this release</Heading>
-            <Message type="info">
-                <P>
-                    Every page of the upstream tool is available. These interactive extras are not yet
-                    ported:
-                </P>
-                <List>
-                    <li>the onboarding flow&apos;s interactive journey map and browser-local progress tracker;</li>
-                    <li>the component ports matrix&apos;s custom-port overrides, TLS overlay, cell dialog and firewall-rule export;</li>
-                    <li>the HTML and Markdown report exports of the viability assessment and logging pattern advisor;</li>
-                    <li>the editable per-tenant coverage trackers on the input coverage page;</li>
-                    <li>the taxonomy sunburst charts and the search across all pages.</li>
-                </List>
-            </Message>
+            <Heading level={3}>Coverage of the upstream tool</Heading>
+            <P>
+                Every page and interactive tool of the upstream tool is available, including search
+                across all pages, the onboarding journey map and tracker, the component ports matrix
+                tools, the advisor&apos;s report exports, the input coverage trackers and the taxonomy
+                sunbursts. See the release notes packaged with this app for the details.
+            </P>
 
             <Heading level={3}>Support and feedback</Heading>
             <P>

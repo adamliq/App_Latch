@@ -38,13 +38,39 @@ chunks the new version no longer has.
 On Splunk Cloud Platform, app installs and upgrades handle this for you; if
 a page is still blank, contact Splunk Cloud support to bump static assets.
 
-## The S3 calculator forgot my inputs or saved scenarios
+## A calculator or tracker forgot what I entered
 
-The calculator keeps them in the browser's `localStorage` (see
-`PRIVACY.md`), so they don't follow you to another browser or computer, and
-they are lost when the browser's site data for Splunk Web is cleared or
-when you browse privately. Use **Export full assessment (JSON)** to keep a
-copy you can **Import** anywhere.
+The S3 calculator, the advisor's checklist, the ports matrix's custom
+ports, the coverage trackers and the journey tracker keep what you enter in
+the browser's `localStorage` (see `PRIVACY.md`). So it doesn't follow you to
+another browser or computer, and it is lost when the browser's site data for
+Splunk Web is cleared or when you browse privately. A private window, or a
+browser that blocks site storage, also starts empty every time; the tools
+still work there, but don't remember. To keep a copy or move your work:
+
+- S3 calculator: **Export full assessment (JSON)**, then load the file
+  anywhere with **Import a previously exported JSON configuration**.
+- Coverage trackers and journey tracker: **Export CSV**, then **Import CSV**
+  in the other browser.
+- Advisor checklist: **Export checklist** keeps a Markdown or CSV record (it
+  has no import).
+- Custom ports: re-enter them under **Your environment's ports**.
+
+## A CSV import is rejected or skips rows
+
+- Coverage trackers: the file needs a header row containing the vendor's
+  first identifying column (for example `AWS Account Number`). Start from a
+  file the tracker exported to get the expected headers; columns it doesn't
+  know are ignored, and anything other than Y/N, yes/no or true/false in an
+  input column is imported as unset.
+- Journey tracker: rows whose route or step isn't one of the journey's are
+  skipped, and the status message says how many.
+
+## Search is slow to show results the first time
+
+The search index is built the first time you use search in a session, from
+the app's own bundled data; later searches are immediate. Type at least two
+characters.
 
 ## Expired Splunk session
 

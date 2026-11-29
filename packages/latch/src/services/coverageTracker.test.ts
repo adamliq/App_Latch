@@ -32,6 +32,17 @@ const parse = (stored: string | null): unknown => {
 };
 const compact = (rows: TrackerRow[]) => rows.map((row) => Object.fromEntries(Object.entries(row).filter(([, value]) => value !== '')));
 
+describe('coverage tracker CSV and spreadsheet formulas', () => {
+    it('defuses typed formulas on export and restores them on import', () => {
+        const columns = { identity: ['Account'], inputs: ['A [x]'] };
+        const csv = trackerCsv([{ Account: '=HYPERLINK("http://x")', 'A [x]': 'Y' }, { Account: '-1', 'A [x]': '' }], columns);
+        expect(csv.split('\r\n')[1]).toBe('"\'=HYPERLINK(""http://x"")",Y');
+        expect(csv.split('\r\n')[2]).toBe("'-1,");
+        const result = importTrackerCsv(csv, columns);
+        expect(result.ok && result.rows.map((r) => r.Account)).toEqual(['=HYPERLINK("http://x")', '-1']);
+    });
+});
+
 describe('coverage trackers (against upstream)', () => {
     it('parses CSV and Y/N values the same way', () => {
         fixtures.csv.forEach(([text, expected]) => expect(parseCsv(text as string)).toEqual(expected));

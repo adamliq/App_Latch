@@ -11,7 +11,7 @@ import PageLoadingFallback from './components/PageLoadingFallback';
 import NotFoundPage from './pages/NotFoundPage';
 import { appRoutes } from './routes';
 import { APP_DISPLAY_NAME } from './appInfo';
-import { mutedText } from './theme';
+import { mutedText, panelDescriptionText } from './theme';
 
 // @splunk/react-page's "fixed" layout gives the app a viewport-height,
 // position: relative container with overflow hidden, so the app must scroll
@@ -150,6 +150,9 @@ function focusMainContent(event: React.MouseEvent<HTMLAnchorElement>): void {
 const AccessibleTerms = createGlobalStyle`
     dt[data-test='term'] {
         color: ${mutedText};
+    }
+    [data-test='collapsible-panel'] [data-test='description'] {
+        color: ${panelDescriptionText};
     }
 `;
 

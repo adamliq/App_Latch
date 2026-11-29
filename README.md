@@ -45,11 +45,15 @@ or Splunk Cloud Platform as you would any other app. See
 
 ## What was ported from the original tool, and what wasn't (yet)
 
-Every page of the upstream tool (`adamliq/Splunk_Taxonomy`) has a SUIT/React
-equivalent, with reference data and content extracted from the upstream
-source by `scripts/extract-data.js` and `scripts/extract-content.js`, and
-each calculator's model pinned to the upstream implementation by golden
-fixtures (`scripts/generate-golden-fixtures.js`). A few interactive extras
-are not yet ported (the onboarding journey tracker, ports-matrix overrides
-and exports, report exports, coverage trackers, sunburst charts and global
-search); see `splunk-app/latch/README/RELEASE_NOTES.md`.
+Every page and interactive tool of the upstream tool
+(`adamliq/Splunk_Taxonomy`) has a SUIT/React equivalent, including search
+across all pages, the onboarding journey map and tracker, the component
+ports matrix's tools, the advisor's report exports, the input coverage
+trackers and the taxonomy sunbursts. Reference data and content are
+extracted from the upstream source by `scripts/extract-data.js` and
+`scripts/extract-content.js`, and each calculator's model and each tool's
+logic and exports are pinned to the upstream implementation by golden
+fixtures (`scripts/generate-golden-fixtures.js`, which runs upstream's own
+functions, in jsdom where they need a page). See
+`splunk-app/latch/README/RELEASE_NOTES.md` for what changed in each
+release and the few deliberate differences.

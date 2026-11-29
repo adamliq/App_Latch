@@ -14,6 +14,7 @@ import {
     normalizeS3cState,
     projectCosts,
     recommendations,
+    restoreSavedScenarios,
     s3cMoneyBoth,
     setPath,
     storageGrowth,
@@ -92,6 +93,15 @@ describe('S3 calculator (against the upstream implementation)', () => {
 });
 
 describe('S3 calculator helpers', () => {
+    it('restores saved scenarios, dropping anything malformed', () => {
+        const good = { id: 'sc_1', name: 'Prod', state: { volume: {} } };
+        expect(restoreSavedScenarios([good, null, 'x', { id: 2, name: 'n' }, { id: 'sc_2', name: { x: 1 } }, { id: 'sc_3', name: 'Lab' }])).toEqual([
+            good,
+            { id: 'sc_3', name: 'Lab', state: undefined },
+        ]);
+        [null, undefined, {}, 'x'].forEach((stored) => expect(restoreSavedScenarios(stored)).toEqual([]));
+    });
+
     it('binds every extracted field to a path in the default state', () => {
         const state = defaultS3cState();
         expect(S3C_FIELDS).toHaveLength(109);

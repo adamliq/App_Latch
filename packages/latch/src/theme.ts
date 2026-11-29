@@ -23,6 +23,18 @@ export const accentText = pick({
 });
 
 /**
+ * CollapsiblePanel descriptions. An open panel's header is darker than a
+ * closed one's: #dadee3 in the enterprise light theme, where SUIT's
+ * description grey (#5c6773) is 4.3:1, and #3b4148 in enterprise dark, where
+ * its grey (#818d99) is 3.0:1. #4f5a66 is 5.3:1 on the light header (7:1 on
+ * white) and #b5bdc5 5.5:1 on the dark one (more on the closed header).
+ */
+export const panelDescriptionText = pick({
+    enterprise: { light: '#4f5a66', dark: '#b5bdc5' },
+    prisma: variables.contentColorMuted,
+});
+
+/**
  * Categorical colours for identity (e.g. the ports matrix's component groups,
  * the sunbursts' top-level branches), in a fixed order: slot n is always the
  * same hue. Light and dark steps of the same eight hues, ordered so adjacent

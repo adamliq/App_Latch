@@ -91,12 +91,19 @@ export function normalizeYn(raw: unknown): '' | 'Y' | 'N' {
     return '';
 }
 
+/**
+ * A leading ' stops a spreadsheet treating typed text such as "=cmd" as a
+ * formula (as upstream's journey tracker does); import removes it.
+ */
+export const guardFormula = (value: string): string => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+export const unguardFormula = (value: string): string => value.replace(/^'(?=[=+\-@\t\r])/, '');
+
 /** Every column of every row as CSV, headed by the column names. */
 export function trackerCsv(rows: TrackerRow[], columns: TrackerColumns): string {
     const all = allColumns(columns);
     return toCsv(
         all,
-        rows.map((row) => all.map((column) => row[column] || ''))
+        rows.map((row) => all.map((column) => guardFormula(row[column] || '')))
     );
 }
 
@@ -118,7 +125,7 @@ export function importTrackerCsv(text: string, columns: TrackerColumns): ImportR
         const row = newTrackerRow(columns);
         columns.identity.forEach((column) => {
             const i = index.get(column);
-            if (i !== undefined) row[column] = cells[i] || '';
+            if (i !== undefined) row[column] = unguardFormula(cells[i] || '');
         });
         columns.inputs.forEach((column) => {
             const i = index.get(column);

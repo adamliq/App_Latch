@@ -56,12 +56,14 @@ ships, with versions and licenses, is in
 
 ## Root workspace tooling
 
-Used only by the repository's scripts (packaging and upstream extraction);
-none ships in the package.
+Used only by the repository's scripts (packaging, upstream extraction and
+golden-fixture generation, which runs upstream's own code in jsdom); none
+ships in the package.
 
 | Package | Version | License |
 | --- | --- | --- |
 | @babel/parser | 7.29.7 | MIT |
+| jsdom | 26.1.0 | MIT |
 | parse5 | 7.3.0 | MIT |
 | rimraf | 6.1.3 | BlueOak-1.0.0 |
 | tar | 7.5.20 | BlueOak-1.0.0 |

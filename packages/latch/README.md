@@ -53,16 +53,23 @@ src/
   routes.tsx              Single source of truth for pages <-> sidebar groups
   routing/pagePaths.json  Page key -> route, shared with scripts/extract-content.js
   appInfo.ts              Version/vendor constants shown in the UI
+  theme.ts                Colour tokens that meet WCAG AA where SUIT's don't, and the
+                          categorical palette (light and dark)
   pages/                  One component per route (lazy-loaded)
-  components/             Shared presentational components
-  components/taxonomy/    Taxonomy tree + detail panel
-  services/                Typed accessors over the bundled reference data
+  components/             Shared presentational components (search, tables, charts, ...)
+  components/<tool>/      A tool's own components: taxonomy, config, roles, viability,
+                          ports, coverage, journey, sunburst
+  services/                Typed accessors over the bundled reference data, and each
+                           calculator's and tool's logic as pure functions
+  utils/                   CSV building/download, clipboard, and browser storage (utils/storage.ts:
+                           the only place the app touches localStorage)
   types/                   TypeScript interfaces for each data shape
   data/generated/          JSON extracted from the original HTML tool (scripts/extract-data.js)
   data/generated/content/  Page bodies, reference articles and prompts as a whitelisted
                            element tree (scripts/extract-content.js), rendered by RichContent
-  test/                    Jest setup, and golden fixtures produced by running the upstream
-                           calculators themselves (scripts/generate-golden-fixtures.js)
+  test/                    Jest setup, and golden fixtures produced by running upstream's own
+                           code (scripts/generate-golden-fixtures.js): calculators, search,
+                           tools and exports, in jsdom where they need a page
 ```
 
 ## Data flow
@@ -73,8 +80,10 @@ at the repo root) and committed as plain JSON; re-run both after refreshing
 the upstream HTML, then `scripts/generate-golden-fixtures.js`. Nothing is
 fetched from outside the app at runtime: `services/*.ts` import the JSON
 (larger datasets as lazily-loaded chunks) and expose typed, derived views
-over it, and each calculator is a pure function tested against the
-upstream implementation's own outputs.
+over it, and each calculator and tool is a pure function tested against the
+upstream implementation's own outputs. What a user types into a tracker,
+checklist or calculator is kept in the browser's localStorage under
+`latch.*` keys (`utils/storage.ts`), validated whenever it is read back.
 
 ## Build and package
 

@@ -48,8 +48,9 @@ import {
     checklistProgress,
     checklistStorageKey,
     finalPatternExport,
+    restoreChecklist,
 } from '../services/advisorReport';
-import type { ChecklistState, FinalExportFormat } from '../services/advisorReport';
+import type { FinalExportFormat } from '../services/advisorReport';
 import { loggingPatterns } from '../services/loggingPatternService';
 import { flowsForPattern } from '../services/portsMatrixService';
 import { mutedText } from '../theme';
@@ -189,7 +190,8 @@ const s = (value: unknown) => (typeof value === 'string' ? value : '');
  */
 function AdvisorChecklist({ pattern }: { pattern: AdvisorPattern }): React.JSX.Element | null {
     const groups = useMemo(() => checklistItemsForPattern(pattern), [pattern]);
-    const [state, setState] = useStoredState<ChecklistState>(checklistStorageKey(pattern.id), {});
+    const [stored, setStored] = useStoredState<unknown>(checklistStorageKey(pattern.id), {});
+    const state = useMemo(() => restoreChecklist(stored), [stored]);
     const [format, setFormat] = useState<'markdown' | 'csv'>('markdown');
     const [message, setMessage] = useState('');
     if (!groups.length) return null;
@@ -233,7 +235,12 @@ function AdvisorChecklist({ pattern }: { pattern: AdvisorPattern }): React.JSX.E
                             appearance="checkbox"
                             value={item.key}
                             selected={Boolean(state[item.key])}
-                            onClick={() => setState((current) => ({ ...current, [item.key]: !current[item.key] }))}
+                            onClick={() =>
+                                setStored((current: unknown) => {
+                                    const ticks = restoreChecklist(current);
+                                    return { ...ticks, [item.key]: !ticks[item.key] };
+                                })
+                            }
                         >
                             <span data-done={Boolean(state[item.key])}>{item.text}</span>
                         </Switch>

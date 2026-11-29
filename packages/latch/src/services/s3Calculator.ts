@@ -80,6 +80,21 @@ export function normalizeS3cState(loaded: unknown): S3cState {
     return deepMerge(defaultS3cState(), loaded);
 }
 
+/** A scenario saved by name (its inputs are normalised when it is loaded). */
+export interface S3cSavedScenario {
+    id: string;
+    name: string;
+    state: unknown;
+}
+
+/** Saved scenarios from browser storage: entries with a string id and name; anything else is dropped. */
+export function restoreSavedScenarios(stored: unknown): S3cSavedScenario[] {
+    if (!Array.isArray(stored)) return [];
+    return stored
+        .filter((sc): sc is Record<string, unknown> => Boolean(sc) && typeof sc === 'object' && typeof sc.id === 'string' && typeof sc.name === 'string')
+        .map((sc) => ({ id: sc.id as string, name: sc.name as string, state: sc.state }));
+}
+
 /* ---------- formatting ---------- */
 
 export function s3cNum(n: number, dp = 2): string {

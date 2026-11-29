@@ -32,7 +32,8 @@ present.
 | @remix-run/router | 1.23.3 | MIT | React Router |
 | @babel/runtime | 7.29.7 | MIT | use-typed-event-listener (compiled helpers) |
 | scheduler | 0.23.2 | MIT | React DOM |
-| react-is | 16.13.1 | MIT | prop-types, hoist-non-react-statics |
+| react-is | 19.2.7 | MIT | styled-components |
+| react-is | 16.13.1 | MIT | hoist-non-react-statics (its own copy) |
 | prop-types | 15.8.1 | MIT | Runtime prop validation in SUIT components |
 | hoist-non-react-statics | 3.3.2 | BSD-3-Clause | styled-components |
 | lodash | 4.18.1 | MIT | The @splunk packages above |

@@ -11,20 +11,29 @@ material, built with the Splunk UI Toolkit.
 **Latch** turns the LATCH SIEM onboarding and assurance tool into an
 interactive Splunk app, organised the way onboarding work happens:
 
+- **Search** across every page and the records behind them, from the app
+  header.
 - **Assess** — a viability assessment calculator, the Assessment Centre
   calculators (timestamp and log-format quality, INP, CDC, ICD, cyber
-  value), data source assurance and the end-to-end onboarding flow.
-- **Patterns & checks** — a logging pattern advisor, the governed logging
-  patterns, the data source catalogue (with MITRE ATT&CK data components
-  and Splunk CIM mappings) and the health-check catalogue.
+  value), data source assurance, and the end-to-end onboarding flow with an
+  interactive journey map and a tracker for the log sources and detections
+  you are onboarding.
+- **Patterns & checks** — a logging pattern advisor with an implementation
+  checklist and report exports, the governed logging patterns, the data
+  source catalogue (with MITRE ATT&CK data components and Splunk CIM
+  mappings) and the health-check catalogue.
 - **Calculators** — index sizing, and S3 & Federated Search cost and
   capacity planning with scenarios, projections and a break-even point.
-- **Taxonomies** — the LATCH TAX07 taxonomy and the Splunk object taxonomy.
+- **Taxonomies** — the LATCH TAX07 taxonomy and the Splunk object taxonomy,
+  as trees and as zoomable sunbursts.
 - **Coverage & metrics** — add-on input coverage for Microsoft cloud, AWS,
-  Zscaler and Fortinet, and SOC metrics.
+  Zscaler and Fortinet, with editable per-tenant, per-account and
+  per-device coverage trackers, and SOC metrics.
 - **Splunk reference** — configuration files (with a `.conf` checker and an
   effective-configuration explainer), the data pipeline, ports and flows,
-  roles and capabilities, the REST API, CLI commands and time zones.
+  an interactive component ports matrix (pattern and topology highlights,
+  TLS defaults, your own listener ports, firewall-rule export), roles and
+  capabilities, the REST API, CLI commands and time zones.
 - **Framework & methods** — 101 reference articles, the monitoring
   effectiveness framework, assessment methodologies, naming convention,
   standards, a prompt library and the CISA logging questions.
@@ -43,8 +52,8 @@ credentials, and no configuration required.
 - **Configuration:** none required.
 - **Support:** developer-supported community project — see `SUPPORT.md`.
 - **License:** Apache-2.0.
-- **Privacy:** the app collects and transmits no data; only the S3 cost
-  calculator keeps its own inputs in the browser's local storage — see
+- **Privacy:** the app collects and transmits no data; the calculators and
+  trackers keep what you enter in the browser's local storage only — see
   `PRIVACY.md`.
 - **Accessibility:** targets WCAG 2.1 AA, built on Splunk UI Toolkit's
   accessible components — see `ACCESSIBILITY.md`.

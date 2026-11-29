@@ -12,6 +12,7 @@ import {
     checklistMarkdown,
     checklistProgress,
     finalPatternExport,
+    restoreChecklist,
 } from './advisorReport';
 import type { AdvisorAssessment, ChecklistState } from './advisorReport';
 import { findAdvisorPattern, recommend } from './advisorService';
@@ -63,6 +64,11 @@ describe('implementation checklist (against the upstream implementation)', () =>
             expect(checklistMarkdown(pattern, expected.groups, state, fixtures.generatedLocal)).toBe(expected.markdown);
             expect(checklistCsv(expected.groups, state)).toBe(expected.csv);
         });
+    });
+
+    it('restores saved ticks, ignoring anything else in storage', () => {
+        expect(restoreChecklist({ a: true, b: false, c: 'yes', d: 1 })).toEqual({ a: true });
+        [null, undefined, 'x', 3, [true]].forEach((stored) => expect(restoreChecklist(stored)).toEqual({}));
     });
 });
 

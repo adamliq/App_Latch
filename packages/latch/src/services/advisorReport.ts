@@ -62,6 +62,12 @@ export interface ChecklistProgress {
 /** Where a pattern's ticks are kept in this browser. */
 export const checklistStorageKey = (patternId: string): string => `latch.advisor.checklist.v1.${patternId}`;
 
+/** Saved ticks (true values of an object); anything else in storage counts as none ticked. */
+export function restoreChecklist(stored: unknown): ChecklistState {
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+    return Object.fromEntries(Object.entries(stored as Record<string, unknown>).filter(([, done]) => done === true)) as ChecklistState;
+}
+
 /** The pattern's implementation steps, by phase; phases with no step are left out. */
 export function checklistItemsForPattern(pattern: AdvisorPattern): ChecklistGroup[] {
     const req = requirementRecord(pattern.id);
