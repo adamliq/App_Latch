@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 
 import InputCoveragePage from './InputCoveragePage';
 import coverage from '../data/generated/input-coverage.json';
+import * as csv from '../utils/csv';
 
 let currentSearch = '';
 function LocationProbe(): null {
@@ -90,5 +91,58 @@ describe('InputCoveragePage', () => {
         renderPage('?view=resources');
         expect(await screen.findByText(`Showing ${coverage.microsoft.resourceInputs.length} of ${coverage.microsoft.resourceInputs.length} resources`)).toBeInTheDocument();
         expect(screen.getByRole('columnheader', { name: /Universal Forwarder \(UF\)/ })).toBeInTheDocument();
+    });
+});
+
+describe('InputCoveragePage coverage trackers', () => {
+    beforeEach(() => window.localStorage.clear());
+
+    it('tracks Y/N per input for each account, saved in this browser, with CSV export', async () => {
+        const user = userEvent.setup();
+        const download = jest.spyOn(csv, 'downloadFile').mockImplementation(() => undefined);
+        renderPage('?vendor=aws&view=coverage');
+        const tracker = await screen.findByRole('region', { name: 'AWS coverage tracker' });
+        expect(screen.getByText(new RegExp(`^Editable AWS account-level enablement tracking against the ${coverage.aws.inputs.length} AWS cloud inputs`))).toBeInTheDocument();
+        expect(screen.getByText('1 row')).toBeInTheDocument();
+        await user.type(within(tracker).getByRole('textbox', { name: 'AWS Account Number, row 1' }), '123456789012');
+
+        // Add-on groups start collapsed, showing their counts.
+        const [group] = coverage.aws.groups;
+        await user.click(within(tracker).getByRole('button', { name: `▸ [${group.tag}] (${group.inputs.length})` }));
+        const first = coverage.aws.inputs[0];
+        await user.selectOptions(within(tracker).getByRole('combobox', { name: `${first.label} [${first.tag}], row 1` }), 'Y');
+        await user.click(within(tracker).getByRole('button', { name: `▾ [${group.tag}]` }));
+        expect(within(tracker).getByRole('button', { name: `Expand ${group.tag} for row 1: 1 Y, 0 N, ${group.inputs.length - 1} unset of ${group.inputs.length}` })).toHaveTextContent('1Y · 0N');
+
+        const saved = JSON.parse(window.localStorage.getItem('latch.coverage.aws.rows.v1') || '[]');
+        expect(saved[0]).toMatchObject({ 'AWS Account Number': '123456789012', [first.key]: 'Y' });
+
+        await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+        const [fileName, content] = download.mock.calls[0];
+        expect(fileName).toBe('AWS-Cloud-Input-Coverage.csv');
+        expect(content.split('\r\n')[1].startsWith('123456789012,Y,')).toBe(true);
+        download.mockRestore();
+    });
+
+    it('imports a CSV, asking before it replaces rows, and clears them', async () => {
+        const user = userEvent.setup();
+        renderPage('?vendor=fortinet&view=coverage');
+        const tracker = await screen.findByRole('region', { name: 'Fortinet coverage tracker' });
+        const [identity] = coverage.fortinet.trackerIdentity;
+        const [input] = coverage.fortinet.inputs;
+        const file = new File([`"${identity}","${input.key}"\r\nFGT-1,yes\r\nFGT-2,no\r\n`], 'coverage.csv', { type: 'text/csv' });
+        await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file);
+        const dialog = await screen.findByRole('dialog', { name: 'Replace the tracker rows?' });
+        await user.click(within(dialog).getByRole('button', { name: 'Replace rows' }));
+        expect(await screen.findByText('Imported 2 rows.')).toBeInTheDocument();
+        expect(within(tracker).getAllByRole('textbox').map((box) => (box as HTMLInputElement).value)).toEqual(['FGT-1', 'FGT-2']);
+
+        await user.upload(document.querySelector('input[type="file"]') as HTMLInputElement, new File(['a,b\r\n1,2'], 'bad.csv', { type: 'text/csv' }));
+        expect(await screen.findByText(`Import failed: header row must include a "${identity}" column.`)).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Clear all rows' }));
+        await user.click(within(await screen.findByRole('dialog', { name: 'Clear all rows?' })).getByRole('button', { name: 'Remove all rows' }));
+        expect(screen.getByText(/^No rows yet/)).toBeInTheDocument();
+        expect(window.localStorage.getItem('latch.coverage.fortinet.rows.v1')).toBe('[]');
     });
 });

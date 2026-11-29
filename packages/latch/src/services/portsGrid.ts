@@ -253,7 +253,7 @@ export const PORT_OVERRIDE_DEFS: PortOverrideDef[] = [
 /** Custom port by override key. */
 export type PortOverrides = Record<string, string>;
 
-export const PORT_OVERRIDE_STORAGE_KEY = 'portsMatrixPortOverrides';
+export const PORT_OVERRIDE_STORAGE_KEY = 'latch.portsMatrix.portOverrides.v1';
 
 /** Fields that describe Splunk's own defaults rather than this environment's ports. */
 const UNTOUCHED_FIELDS = new Set(['id', 'defaultPort', 'enabledByDefault']);

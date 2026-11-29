@@ -59,8 +59,8 @@ export interface ChecklistProgress {
     pct: number;
 }
 
-/** Where a pattern's ticks are kept in this browser (upstream's key). */
-export const checklistStorageKey = (patternId: string): string => `advisorChecklist:${patternId}`;
+/** Where a pattern's ticks are kept in this browser. */
+export const checklistStorageKey = (patternId: string): string => `latch.advisor.checklist.v1.${patternId}`;
 
 /** The pattern's implementation steps, by phase; phases with no step are left out. */
 export function checklistItemsForPattern(pattern: AdvisorPattern): ChecklistGroup[] {

@@ -10,6 +10,7 @@ import TabLayout from '@splunk/react-ui/TabLayout';
 import Table from '@splunk/react-ui/Table';
 import { mixins, variables } from '@splunk/themes';
 
+import CoverageTracker from '../components/coverage/CoverageTracker';
 import { renderDefinitionRows } from '../components/DefinitionRows';
 import FilterableTable from '../components/FilterableTable';
 import type { TableColumn, TableFilter } from '../components/FilterableTable';
@@ -53,6 +54,8 @@ interface VendorData {
     cimFieldMapping?: Row[];
     extraSourcetypes?: Row[];
     resourceInputs?: Row[];
+    /** The Coverage tracker's identifying columns (tenant, account or device). */
+    trackerIdentity: string[];
     text: Record<string, ViewText[]>;
 }
 
@@ -69,7 +72,10 @@ interface VendorConfig {
     scope: string;
     /** Fortinet's "inputs" are the sourcetypes its TA reclassifies syslog into. */
     noun: string;
-    inputNotes: string[];
+    /** Notes under the Inputs list, given the number of inputs. */
+    inputNotes: (count: number) => string[];
+    /** The Coverage tracker: what it tracks by, how it names the inputs, and its CSV file. */
+    tracker: { subject: string; inputs: string; fileName: string };
 }
 
 const VENDORS: VendorConfig[] = [
@@ -79,9 +85,10 @@ const VENDORS: VendorConfig[] = [
         name: 'Microsoft cloud',
         scope: 'tenant/subscription',
         noun: 'input',
-        inputNotes: [
-            'Azure Metrics appears under both Splunk_TA_microsoft-cloudservices and TA-MS-AAD -- these are two distinct inputs from two different apps, not a duplicate.',
+        inputNotes: (count) => [
+            `Azure Metrics appears under both Splunk_TA_microsoft-cloudservices and TA-MS-AAD -- these are two distinct inputs from two different apps, not a duplicate. See the Coverage tab for tenant/subscription-level enablement tracking against these ${count} inputs.`,
         ],
+        tracker: { subject: 'tenant/subscription-level', inputs: 'Microsoft cloud inputs', fileName: 'Microsoft-Cloud-Input-Coverage.csv' },
     },
     {
         id: 'aws',
@@ -89,12 +96,33 @@ const VENDORS: VendorConfig[] = [
         name: 'AWS',
         scope: 'account/region',
         noun: 'input',
-        inputNotes: [
-            'App/Input/Sourcetype data transcribed from a supplied Splunk_TA_aws_sourcetypes.csv; Splunkbase app name/ID/base link confirmed against Splunkbase directly. The Schema tab holds the AWS field-level schema, organised by sourcetype rather than by these input names.',
+        inputNotes: (count) => [
+            `App/Input/Sourcetype data transcribed from a supplied Splunk_TA_aws_sourcetypes.csv; Splunkbase app name/ID/base link confirmed against Splunkbase directly. See the Coverage tab for AWS account-level enablement tracking against these ${count} inputs, and the Schema tab for the AWS field-level schema (transcribed separately from a supplied CSV, organised by sourcetype rather than by these input names).`,
         ],
+        tracker: { subject: 'AWS account-level', inputs: 'AWS cloud inputs', fileName: 'AWS-Cloud-Input-Coverage.csv' },
     },
-    { id: 'zscaler', label: 'Zscaler', name: 'Zscaler', scope: 'tenant', noun: 'input', inputNotes: [] },
-    { id: 'fortinet', label: 'Fortinet', name: 'Fortinet', scope: 'device', noun: 'sourcetype', inputNotes: [] },
+    {
+        id: 'zscaler',
+        label: 'Zscaler',
+        name: 'Zscaler',
+        scope: 'tenant',
+        noun: 'input',
+        inputNotes: (count) => [
+            `See the Coverage tab for Zscaler tenant-level enablement tracking against these ${count} inputs, and the Schema tab for the Zscaler field-level schema.`,
+        ],
+        tracker: { subject: 'Zscaler tenant-level', inputs: 'Zscaler cloud inputs', fileName: 'Zscaler-Cloud-Input-Coverage.csv' },
+    },
+    {
+        id: 'fortinet',
+        label: 'Fortinet',
+        name: 'Fortinet',
+        scope: 'device',
+        noun: 'sourcetype',
+        inputNotes: (count) => [
+            `See the Coverage tab for per-device enablement tracking against these ${count} sourcetypes, and the Schema tab for the full field-level CIM crosswalk.`,
+        ],
+        tracker: { subject: 'per-FortiGate-device', inputs: 'Fortinet sourcetypes', fileName: 'Fortinet-Input-Coverage.csv' },
+    },
 ];
 
 const Groups = styled.div`
@@ -341,7 +369,8 @@ function Inputs({ vendor, config }: { vendor: VendorData; config: VendorConfig }
         noun === 'input'
             ? `${count} inputs across ${addOns}. Each input is a distinct, separately-enabled data feed within its TA -- not every ${config.scope} will need every input. Select an input to see its details.`
             : `${count} ${noun}s across ${addOns}. Select a ${noun} to see its details, including the CIM fields it contributes (the Schema tab has the full per-field crosswalk).`;
-    const notes = [...config.inputNotes, ...(vendor.text.inputs?.[0]?.notes ?? [])];
+    // (Upstream replaces its static note with these when the page loads.)
+    const notes = config.inputNotes(count);
     const description = (row: Row) => {
         const own = text(row.description);
         return own === 'To be confirmed' && row.apiEndpointDescription ? text(row.apiEndpointDescription) : own;
@@ -472,10 +501,66 @@ interface View {
 }
 
 /** `linkedQuery` pre-sets the schema table's search (a search result for a field). */
+/** One input's tooltip in the tracker (upstream inputCoverageColumnTooltip and its per-vendor variants). */
+function inputTooltip(input: Row): string {
+    const schema = Array.isArray(input.schema) ? input.schema.join(', ') : text(input.schema);
+    return [
+        ['Splunk app ID', input.appId],
+        ['Splunk app name', input.appName],
+        ['Splunk app base link', input.baseLink],
+        ['Input category', input.inputCategory],
+        ['Input name', input.label],
+        ['Content type', input.contentType],
+        ['Entra ID type', input.entraIdType],
+        ['Input type sub', input.inputTypeSub],
+        ['Source', input.source],
+        ['Collection method', input.collectionMethod],
+        ['Sourcetype', input.sourcetype],
+        ['Schema', schema],
+    ]
+        .filter(([, value]) => text(value))
+        .map(([label, value]) => `${label}: ${text(value)}`)
+        .join('\n');
+}
+
+const joinList = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join(''));
+
+/** The Coverage tab: an editable tracker of which inputs each tenant, account or device has enabled. */
+function Coverage({ vendor, config, inputsLabel }: { vendor: VendorData; config: VendorConfig; inputsLabel: string }): React.JSX.Element {
+    const groups = vendor.groups.map((g) => ({
+        tag: g.tag,
+        inputs: vendor.inputs.filter((i) => i.tag === g.tag).map((i) => ({ key: text(i.key), label: text(i.label), tooltip: inputTooltip(i) })),
+    }));
+    const identity = vendor.trackerIdentity;
+    const count = vendor.inputs.length;
+    const total = identity.length + count;
+    const perAddOn = joinList(groups.map((g) => `${g.inputs.length} for ${g.tag}`));
+    const columnNote =
+        config.noun === 'input'
+            ? `${total} columns: ${identity.join(', ')} (free text) followed by one Y/N column per input -- ${perAddOn}.`
+            : `${total} columns: ${identity.join(', ')} (free text) followed by one Y/N column per ${config.noun}.`;
+    return (
+        <div>
+            <P>
+                Editable {config.tracker.subject} enablement tracking against the {count} {config.tracker.inputs} listed under {inputsLabel}. Edits are
+                saved in this browser automatically.
+            </P>
+            <CoverageTracker vendor={config.id} name={config.name} identity={identity} groups={groups} fileName={config.tracker.fileName} />
+            <Note>
+                {columnNote}
+                {config.id === 'microsoft' &&
+                    ' Azure Metrics appears under both Splunk_TA_microsoft-cloudservices and TA-MS-AAD as two distinct tracked columns. Exported/imported CSV headers use the full Input Name [TA] form to keep those two unambiguous.'}
+            </Note>
+        </div>
+    );
+}
+
 function vendorViews(vendor: VendorData, config: VendorConfig, linkedQuery: string): View[] {
     const schemaRows = vendor.schema ?? schemaFieldRows(vendor);
+    const inputsLabel = config.noun === 'input' ? 'Inputs' : 'Sourcetypes';
     const views: View[] = [
-        { id: 'inputs', label: config.noun === 'input' ? 'Inputs' : 'Sourcetypes', content: <Inputs vendor={vendor} config={config} /> },
+        { id: 'inputs', label: inputsLabel, content: <Inputs vendor={vendor} config={config} /> },
+        { id: 'coverage', label: 'Coverage', content: <Coverage vendor={vendor} config={config} inputsLabel={inputsLabel} /> },
         {
             id: 'schema',
             label: 'Schema',
@@ -517,8 +602,9 @@ function vendorViews(vendor: VendorData, config: VendorConfig, linkedQuery: stri
 
 /**
  * Input coverage: the inputs each vendor's Splunk add-ons expose, with their
- * details, field schemas, required permissions and CIM coverage.
- * `?vendor=microsoft|aws|zscaler|fortinet` and `?view=inputs|schema|permissions|cim|resources`
+ * details, an editable coverage tracker, field schemas, required permissions
+ * and CIM coverage.
+ * `?vendor=microsoft|aws|zscaler|fortinet` and `?view=inputs|coverage|schema|permissions|cim|resources`
  * open a tab directly.
  */
 function InputCoveragePage(): React.JSX.Element {

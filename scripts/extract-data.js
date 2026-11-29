@@ -553,6 +553,8 @@ function main() {
             'zscalerCimCoverageData', 'zscalerCimFieldMappingData', 'zscalerTaExtraSourcetypesData',
             'fortinetInputCoverageGroups', 'fortinetInputCoverageInputColumns', 'fortinetInputCoverageColumnDetails', 'fortinetSchemaData',
             'fortinetCimCoverageData',
+            // The editable Coverage trackers' identity columns (tenant, account or device).
+            'inputCoverageTenantColumns', 'awsInputCoverageAccountColumns', 'zscalerInputCoverageAccountColumns', 'fortinetInputCoverageAccountColumns',
         ])
     );
     // One flat record per input: its column definition plus its details (the
@@ -564,7 +566,7 @@ function main() {
             return record;
         });
     // The static explanatory text of a view: each section's heading, intro and
-    // notes (the editable Coverage trackers aren't ported, so not theirs).
+    // notes (the Coverage trackers' wording is computed from their columns).
     const viewText = (id) =>
         upstream
             .findAll(upstream.getElementById(id), (n) => n.tagName === 'section' && upstream.hasClass(n, 'reference-section'))
@@ -588,6 +590,7 @@ function main() {
             inputs: vendorInputs(coverage.inputCoverageInputColumns, coverage.inputCoverageColumnDetails, coverage.inputCoverageSourcetypes),
             permissions: coverage.msPermissionsData,
             resourceInputs: coverage.AZURE_RESOURCE_INPUTS,
+            trackerIdentity: coverage.inputCoverageTenantColumns,
             text: views({ schema: 'schemaExplorerView', permissions: 'msPermissionsView', resources: 'msResourceInputView' }),
         },
         aws: {
@@ -595,6 +598,7 @@ function main() {
             inputs: vendorInputs(coverage.awsInputCoverageInputColumns, coverage.awsInputCoverageColumnDetails),
             schema: coverage.awsSchemaFields,
             permissions: coverage.awsPermissionsData,
+            trackerIdentity: coverage.awsInputCoverageAccountColumns,
             text: views({ schema: 'awsSchemaView', permissions: 'awsPermissionsView' }),
         },
         zscaler: {
@@ -604,6 +608,7 @@ function main() {
             cimCoverage: coverage.zscalerCimCoverageData,
             cimFieldMapping: coverage.zscalerCimFieldMappingData,
             extraSourcetypes: coverage.zscalerTaExtraSourcetypesData,
+            trackerIdentity: coverage.zscalerInputCoverageAccountColumns,
             text: views({ schema: 'zscalerSchemaView', permissions: 'zscalerPermissionsView', cim: 'zscalerCimCoverageView' }),
         },
         fortinet: {
@@ -611,6 +616,7 @@ function main() {
             inputs: vendorInputs(coverage.fortinetInputCoverageInputColumns, coverage.fortinetInputCoverageColumnDetails),
             schema: coverage.fortinetSchemaData,
             cimCoverage: coverage.fortinetCimCoverageData,
+            trackerIdentity: coverage.fortinetInputCoverageAccountColumns,
             text: views({ inputs: 'fortinetInputsListView', schema: 'fortinetSchemaView', permissions: 'fortinetPermissionsView', cim: 'fortinetCimCoverageView' }),
         },
     });

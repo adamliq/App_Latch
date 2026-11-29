@@ -30,7 +30,7 @@ interface Scenario {
 }
 
 const scenarios = fixtures.scenarios as unknown as Scenario[];
-const BOM = '﻿';
+const BOM = '\uFEFF';
 
 function filterOf(s: Scenario['filter']): GridFilter {
     if (s.pattern) return { kind: 'pattern', id: s.pattern };

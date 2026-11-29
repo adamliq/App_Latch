@@ -1261,6 +1261,150 @@ function portsMatrixGrid() {
     write('upstream-ports-grid', { scenarios, tls, overrideRuns, stored });
 }
 
+/**
+ * The editable input-coverage trackers (one per vendor): reading saved rows
+ * and collapsed groups back, CSV import (header checks, Y/N normalisation)
+ * and export, by running upstream's own functions with a stand-in document,
+ * file reader and storage.
+ */
+function coverageTrackers() {
+    const VENDORS = {
+        microsoft: { prefix: 'inputCoverage', name: 'InputCoverage', constant: 'INPUT_COVERAGE', identity: 'inputCoverageTenantColumns' },
+        aws: { prefix: 'awsInputCoverage', name: 'AwsInputCoverage', constant: 'AWS_INPUT_COVERAGE', identity: 'awsInputCoverageAccountColumns' },
+        zscaler: { prefix: 'zscalerInputCoverage', name: 'ZscalerInputCoverage', constant: 'ZSCALER_INPUT_COVERAGE', identity: 'zscalerInputCoverageAccountColumns' },
+        fortinet: { prefix: 'fortinetInputCoverage', name: 'FortinetInputCoverage', constant: 'FORTINET_INPUT_COVERAGE', identity: 'fortinetInputCoverageAccountColumns' },
+    };
+    const storage = new Map();
+    const statuses = {};
+    const downloads = [];
+    const hooks = {};
+    const element = (id) => ({
+        set textContent(text) {
+            statuses[id] = text;
+        },
+    });
+    const document = {
+        getElementById: (id) => (id.endsWith('Status') ? element(id) : null),
+        createElement: () => ({
+            click() {
+                downloads.push({ fileName: this.download, content: this.href.text });
+            },
+            remove: () => undefined,
+        }),
+        body: { appendChild: () => undefined },
+    };
+    class FileReader {
+        readAsText(file) {
+            this.result = file.text;
+            this.onload();
+        }
+    }
+    const names = Object.values(VENDORS).flatMap((v) => [
+        `load${v.name}Rows`,
+        `load${v.name}CollapseState`,
+        `import${v.name}Csv`,
+        `export${v.name}Csv`,
+        `${v.prefix}AllColumns`,
+        `${v.prefix}Groups`,
+        v.identity,
+        `${v.constant}_LS_KEY`,
+        `${v.constant}_COLLAPSE_LS_KEY`,
+    ]);
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([...names, 'parseInputCoverageCsv', 'normalizeYnValue']),
+        {
+            document,
+            FileReader,
+            hooks,
+            Blob: class {
+                constructor(parts) {
+                    this.text = parts.join('');
+                }
+            },
+            URL: { createObjectURL: (blob) => ({ text: blob.text }), revokeObjectURL: () => undefined },
+            localStorage: { getItem: (key) => (storage.has(key) ? storage.get(key) : null), setItem: (key, value) => storage.set(key, value) },
+            confirm: () => true,
+        },
+        // Reads of the module-level row and collapsed-group state.
+        Object.entries(VENDORS)
+            .map(([id, v]) => `hooks.${id} = () => ({ rows: ${v.prefix}Rows, collapsed: [...${v.prefix}CollapsedGroups] });`)
+            .join('\n')
+    );
+
+    const csvCases = [
+        'a,b,c\r\n1,2,3',
+        'a,b\n"x, y","he said ""hi"""\n',
+        'a,b\r\n"multi\nline",2\r\n\r\n,\r\n',
+        '"unterminated,1\n2,3',
+        '\n\n',
+        'one',
+        'a,,c\r',
+    ];
+    const ynCases = ['y', 'Y', ' yes ', 'YES', 'true', 'TRUE', 'n', 'No', 'false', '', 'maybe', '1', '0', null, undefined, 'N/A'];
+
+    const vendors = Object.fromEntries(
+        Object.entries(VENDORS).map(([id, v]) => {
+            const identity = fns[v.identity];
+            const columns = fns[`${v.prefix}AllColumns`];
+            const inputs = columns.slice(identity.length);
+            const rowsKey = fns[`${v.constant}_LS_KEY`];
+            const collapseKey = fns[`${v.constant}_COLLAPSE_LS_KEY`];
+            const state = () => upstream.toPlain(hooks[id]());
+            // Only the non-empty fields, to keep the fixture small.
+            const compact = (rows) => rows.map((row) => Object.fromEntries(Object.entries(row).filter(([, value]) => value !== '')));
+
+            const loads = [
+                null,
+                'not json',
+                '{"a":1}',
+                '[]',
+                JSON.stringify([{ [identity[0]]: 'acct-1', [inputs[0]]: 'Y', [inputs[1]]: 'maybe', [inputs[2]]: 5, bogus: 'x' }, null, 'str']),
+            ].map((stored) => {
+                if (stored === null) storage.delete(rowsKey);
+                else storage.set(rowsKey, stored);
+                fns[`load${v.name}Rows`]();
+                return { stored, rows: compact(state().rows), count: state().rows.length };
+            });
+
+            const tags = fns[`${v.prefix}Groups`].map((g) => g.tag);
+            const collapses = [null, 'not json', '[]', JSON.stringify(['bogus', tags[0], '__tenant__'])].map((stored) => {
+                if (stored === null) storage.delete(collapseKey);
+                else storage.set(collapseKey, stored);
+                fns[`load${v.name}CollapseState`]();
+                return { stored, collapsed: state().collapsed };
+            });
+
+            const statusId = `${v.prefix}Status`;
+            const header = [inputs[2], identity[0], 'Unknown column', inputs[0], ...identity.slice(1), inputs[1]];
+            const imports = [
+                '',
+                `${inputs[0]},${inputs[1]}\r\nY,N`,
+                `${header.map((h) => `"${h}"`).join(',')}\r\n`,
+                [
+                    header.map((h) => `"${h}"`).join(','),
+                    ['yes', '"acct, one"', 'x', 'TRUE', ...identity.slice(1).map((c, i) => `${c} ${i}`), 'no'].join(','),
+                    ['maybe', 'acct-2', '', 'n', ...identity.slice(1).map(() => ''), ''].join(','),
+                    ['"Y"', '"multi\nline"'].join(','),
+                ].join('\r\n'),
+            ].map((text) => {
+                fns[`load${v.name}Rows`]();
+                fns[`import${v.name}Csv`]({ text });
+                const after = state().rows;
+                return { text, status: statuses[statusId], rows: compact(after), count: after.length };
+            });
+            fns[`export${v.name}Csv`]();
+            const exported = downloads[downloads.length - 1];
+            return [id, { identity, columns, rowsKey, collapseKey, loads, collapses, imports, exported }];
+        })
+    );
+    write('upstream-coverage-trackers', {
+        csv: csvCases.map((text) => [text, fns.parseInputCoverageCsv(text)]),
+        yn: ynCases.map((value) => [value === undefined ? '__undefined__' : value, fns.normalizeYnValue(value)]),
+        vendors,
+    });
+    console.log(`coverage trackers: ${Object.keys(vendors).length} vendors`);
+}
+
 function globalSearchMatching() {
     const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
     const random = seededRandom(0x65);
@@ -1305,3 +1449,4 @@ s3Calculator();
 globalSearchMatching();
 advisorReports();
 portsMatrixGrid();
+coverageTrackers();
