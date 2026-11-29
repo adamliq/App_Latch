@@ -280,6 +280,44 @@ function extractPortsGrid() {
     };
 }
 
+/**
+ * The onboarding flow's two journeys (log source onboarding and the detection
+ * lifecycle) as upstream's journey map models them: stages, gates (outcomes,
+ * checklists), loop-backs, links between the routes and feeds. Upstream
+ * builds the model from the page's own markup when it loads, so its own
+ * onboardingJourneyModel is run here, in jsdom, on that markup.
+ */
+function extractJourneys() {
+    // eslint-disable-next-line global-require
+    const { JSDOM, VirtualConsole } = require('jsdom');
+    // eslint-disable-next-line global-require
+    const parse5 = require('parse5');
+    const flows = upstream.findAll(upstream.parseDocument(), (n) => n.tagName && upstream.hasClass(n, 'onboarding-flow') && upstream.attr(n, 'data-journey'));
+    const dom = new JSDOM(`<!DOCTYPE html><body>${flows.map((n) => parse5.serializeOuter(n)).join('')}</body>`, { virtualConsole: new VirtualConsole() });
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure(['onboardingJourneyModel', 'JOURNEY_ROUTES', 'JOURNEY_STATE_COLORS', 'JOURNEY_TRACKER_STATES', 'LAL_LAYER_JOURNEY'])
+    );
+    const routes = Object.fromEntries(
+        Object.entries(fns.JOURNEY_ROUTES).map(([key, route]) => {
+            const flow = dom.window.document.querySelector(`.onboarding-flow[data-journey="${key}"]`);
+            const model = fns.onboardingJourneyModel(flow, route);
+            const { phases, names, branch, ...layout } = route;
+            return [
+                key,
+                {
+                    ...layout,
+                    phases: phases.map(({ letter, short, label, color, tab }) => ({ letter, short, label, color, tab })),
+                    // Each item's phase by letter (the phases are listed once, above).
+                    items: model.items.map((item) => ({ ...item, phase: item.phase.letter })),
+                    loops: model.loops,
+                    links: model.links,
+                },
+            ];
+        })
+    );
+    return { routes, stateColors: fns.JOURNEY_STATE_COLORS, trackerStates: fns.JOURNEY_TRACKER_STATES, lifecycleLayers: fns.LAL_LAYER_JOURNEY };
+}
+
 function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -632,6 +670,14 @@ function main() {
     const searchPages = upstream.evaluateBinding('GLOBAL_SEARCH_PAGES');
     writeJson('global-search-pages.json', searchPages);
     console.log(`global-search-pages.json: ${searchPages.length} pages`);
+
+    const journeys = extractJourneys();
+    writeJson('onboarding-journey.json', journeys);
+    console.log(
+        `onboarding-journey.json: ${Object.entries(journeys.routes)
+            .map(([key, r]) => `${key} ${r.items.length} items, ${r.loops.length} loop-backs, ${r.links.length} links`)
+            .join('; ')}`
+    );
 
     const s3 = extractS3Calculator();
     writeJson('s3-calculator.json', s3);

@@ -284,7 +284,7 @@ function Detail({
                 <Chips>
                     {(lifecycle.layerJourney[l.id] || []).map((id) => (
                         <span key={id}>
-                            <InternalLink to="/onboarding-flow" section={id}>
+                            <InternalLink to={`/onboarding-flow?step=${encodeURIComponent(id)}`}>
                                 {lifecycle.journeyNames[id] || id} ›
                             </InternalLink>
                         </span>

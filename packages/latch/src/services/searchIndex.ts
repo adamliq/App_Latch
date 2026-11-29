@@ -14,6 +14,7 @@ import type { RichNode } from '../types/richContent';
 import { richText } from '../components/RichContent';
 import { frameworkConcepts } from './frameworkConceptService';
 import { healthCheckRows } from './healthCheckService';
+import { ROUTE_KEYS, journeyRoutes, phaseOf } from './journey';
 import { lifecycle } from './lifecycleService';
 import { loggingPatterns } from './loggingPatternService';
 import { sotObjects } from './objectTaxonomyService';
@@ -231,6 +232,19 @@ function dataDomains(): SearchDomain[] {
             ],
         },
         {
+            id: 'journey',
+            label: 'Onboarding & detection journeys',
+            items: ROUTE_KEYS.flatMap((route) =>
+                journeyRoutes[route].items.map((item) => ({
+                    title: `${item.type === 'gate' ? '◆ ' : ''}${item.name}`,
+                    subtitle: `${journeyRoutes[route].label} · ${phaseOf(journeyRoutes[route], item).label}`,
+                    snippet: (item.paragraphs?.[0] || (item.outcomes || []).map((o) => `${o.badge}: ${o.text}`).join(' · ')).slice(0, 140),
+                    text: join(item.name, item.title || '', ...item.tags, ...(item.states || []), ...(item.paragraphs || []), ...(item.outcomes || []).map((o) => o.text)),
+                    to: link(paths.onboarding, route === 'onboarding' ? { step: item.id } : { route, step: item.id }),
+                }))
+            ),
+        },
+        {
             id: 'sot',
             label: 'Splunk object taxonomy',
             items: sotObjects.map((o) => ({
@@ -377,6 +391,7 @@ export async function loadSearchDomains(): Promise<SearchDomain[]> {
         methods,
         standards,
         byId('lifecycle'),
+        byId('journey'),
         cli,
         cmei,
         prompts,

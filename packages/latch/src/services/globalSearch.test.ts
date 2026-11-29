@@ -93,6 +93,7 @@ describe('search index', () => {
             'assessmentMethods',
             'standards',
             'lifecycle',
+            'journey',
             'splunkbin',
             'cmei',
             'prompts',

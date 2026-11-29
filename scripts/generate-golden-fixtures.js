@@ -1405,6 +1405,118 @@ function coverageTrackers() {
     console.log(`coverage trackers: ${Object.keys(vendors).length} vendors`);
 }
 
+/**
+ * The onboarding journey map and tracker: upstream's renderOnboardingJourneyMap
+ * (its SVG for several routes, selections, searches and layer settings, with
+ * items tracked) and its tracker functions, on its own models of its own
+ * markup. Text is measured with upstream's fallback (7 units a character), as
+ * the tests do; in the browser both measure with a canvas.
+ */
+function journeyFixtures() {
+    // eslint-disable-next-line global-require
+    const { JSDOM, VirtualConsole } = require('jsdom');
+    // eslint-disable-next-line global-require
+    const parse5 = require('parse5');
+    const flows = upstream.findAll(upstream.parseDocument(), (n) => n.tagName && upstream.hasClass(n, 'onboarding-flow') && upstream.attr(n, 'data-journey'));
+    const dom = new JSDOM(`<!DOCTYPE html><body>${flows.map((n) => parse5.serializeOuter(n)).join('')}</body>`, { virtualConsole: new VirtualConsole() });
+    const FIXED = '2026-05-06T07:08:09.000Z';
+    class FixedDate extends Date {
+        constructor(...args) {
+            super(...(args.length ? args : [FIXED]));
+        }
+
+        static now() {
+            return new Date(FIXED).getTime();
+        }
+    }
+    const store = { value: '[]' };
+    const hooks = {};
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'onboardingJourneyModel',
+            'JOURNEY_ROUTES',
+            'onboardingJourney',
+            'renderOnboardingJourneyMap',
+            'journeyTrackerDefaultState',
+            'journeyTrackerCleanChecks',
+            'journeyTrackerLoad',
+            'journeyTrackerProgress',
+            'journeyTrackerCsv',
+            'journeyTrackerParseCsv',
+            'journeyTrackerImport',
+        ]),
+        {
+            document: { createElement: () => ({ getContext: () => null }) },
+            localStorage: { getItem: () => store.value, setItem: (key, value) => { store.value = value; } },
+            Date: FixedDate,
+            hooks,
+        },
+        'hooks.setTracker = (list) => { journeyTracker = list; }; hooks.getTracker = () => journeyTracker;'
+    );
+    const j = fns.onboardingJourney;
+    Object.entries(fns.JOURNEY_ROUTES).forEach(([key, route]) => {
+        j.models[key] = fns.onboardingJourneyModel(dom.window.document.querySelector(`.onboarding-flow[data-journey="${key}"]`), route);
+        j.selected[key] = j.models[key].items[0].id;
+    });
+    // Only gates with a go / no-go checklist take ticks (the detection route's peer review).
+    const checkGate = j.models.detection.items.find((i) => i.type === 'gate' && i.checklist.length);
+    const tracker = [
+        { id: 't1', name: 'Okta system log', route: 'onboarding', step: 'ob-viability', state: 'ONBOARDING', notes: '', updated: '2026-01-02', checks: {} },
+        { id: 't2', name: 'Firewall', route: 'onboarding', step: 'ob-viability', state: 'PLANNED', notes: 'n', updated: '2026-01-03', checks: {} },
+        { id: 't3', name: 'Detection A', route: 'detection', step: checkGate.after, state: 'TESTING', notes: '', updated: '2026-01-04', checks: { [checkGate.id]: ['s0', 's1', 'e0'] } },
+        { id: 't4', name: 'Branch source', route: 'onboarding', step: 'ob-detection', state: 'ACTIVE', notes: '', updated: '2026-01-05', checks: {} },
+        { id: 't6', name: 'Detection B', route: 'detection', step: checkGate.id, state: 'PEER REVIEW', notes: '', updated: '2026-01-06', checks: { [checkGate.id]: ['s3'] } },
+    ];
+    const all = { loops: true, stops: true, branch: true, links: true, feeds: true, states: true, tracked: true };
+    const scenarios = [
+        { route: 'onboarding', show: all, query: '', selected: j.models.onboarding.items[0].id, tracker: [] },
+        { route: 'onboarding', show: { ...all, feeds: false, branch: false }, query: 'TAX-03', selected: 'gate-ob-socready', tracker },
+        { route: 'onboarding', show: { ...all, loops: false, stops: false, states: false }, query: '', selected: 'ob-detection', tracker },
+        { route: 'detection', show: all, query: '', selected: j.models.detection.items[0].id, tracker },
+        { route: 'detection', show: { ...all, links: false, states: false, tracked: false }, query: 'test', selected: checkGate.id, tracker },
+    ].map((scenario) => {
+        j.route = scenario.route;
+        j.show = { ...scenario.show };
+        j.query = scenario.query;
+        j.selected[scenario.route] = scenario.selected;
+        hooks.setTracker(JSON.parse(JSON.stringify(scenario.tracker)));
+        return { ...scenario, svg: fns.renderOnboardingJourneyMap() };
+    });
+
+    // Tracker logic.
+    const steps = Object.fromEntries(Object.keys(fns.JOURNEY_ROUTES).map((route) => [route, j.models[route].items.map((i) => [i.id, fns.journeyTrackerDefaultState(route, i.id)])]));
+    const checks = [null, [], 'x', { g: ['s0', 's0', 'e12', 'e123', 'x1', 5, 's1'] }, { a: 'no', b: [] }].map((value) => [value, fns.journeyTrackerCleanChecks(value)]);
+    const loads = [
+        'not json',
+        '{}',
+        JSON.stringify([...tracker, { id: 5, name: 'x', route: 'onboarding', step: 's' }, { id: 'z', name: 'n', route: 'nope', step: 's' }, { id: 'y', name: 'm', route: 'detection', step: 'dl-usecase', checks: { a: ['s1', 'bad'] } }]),
+    ].map((value) => {
+        store.value = value;
+        fns.journeyTrackerLoad();
+        return [value, upstream.toPlain(hooks.getTracker())];
+    });
+    const progress = tracker.map((t) => {
+        const p = fns.journeyTrackerProgress(t);
+        return p ? { gate: p.gate.id, done: p.done, total: p.total } : null;
+    });
+    hooks.setTracker([...tracker, { id: 't5', name: '=cmd, "quoted"', route: 'onboarding', step: 'ob-candidate', state: 'PLANNED', notes: '+note\nline', updated: '', checks: {} }]);
+    const csv = fns.journeyTrackerCsv();
+    const csvCases = ['a,b\n"x, y",z\r\n\n , \n"q""uote",2', 'single', ''].map((text) => [text, fns.journeyTrackerParseCsv(text)]);
+    const importText = [
+        'Name,Route,Step,State,Notes,Updated,Checklist',
+        `Imported one,detection,${checkGate.after},testing,'=formula,,${checkGate.id}:s0 s1 s99 e0 e9 x1; nope:s0`,
+        "Onboarding one,onboarding,ob-viability,,,,gate-ob-candidate:s0",
+        'No route,elsewhere,ob-candidate,PLANNED,,,',
+        ',onboarding,ob-candidate,PLANNED,,,',
+        `Detection,detection,${j.models.detection.items[2].id},bogus,note,2026-02-02,`,
+    ].join('\r\n');
+    hooks.setTracker([]);
+    const [added, skipped] = fns.journeyTrackerImport(importText);
+    const imported = upstream.toPlain(hooks.getTracker()).map(({ id, ...rest }) => rest);
+    console.log(`journey: ${scenarios.length} map drawings, ${added} imported / ${skipped} skipped`);
+    write('upstream-journey', { scenarios, steps, checks, loads, tracker, progress, csv, csvCases, importText, imported, skipped, today: FIXED.slice(0, 10) });
+}
+
 function globalSearchMatching() {
     const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
     const random = seededRandom(0x65);
@@ -1450,3 +1562,4 @@ globalSearchMatching();
 advisorReports();
 portsMatrixGrid();
 coverageTrackers();
+journeyFixtures();
