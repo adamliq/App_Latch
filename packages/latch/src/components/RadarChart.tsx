@@ -2,6 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import P from '@splunk/react-ui/Paragraph';
 import { mixins, variables } from '@splunk/themes';
+import { mutedText } from '../theme';
 
 export interface RadarAxis {
     /** Short label drawn on the chart. */
@@ -67,7 +68,8 @@ const Scores = styled.dl`
         padding: ${variables.spacingXSmall} ${variables.spacingSmall};
     }
     dt {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
     dd {
         margin: 0;
@@ -76,7 +78,8 @@ const Scores = styled.dl`
     dd small {
         display: block;
         font-weight: normal;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 

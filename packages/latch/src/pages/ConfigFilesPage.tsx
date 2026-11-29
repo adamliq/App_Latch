@@ -20,6 +20,7 @@ import StaticContentPage from './StaticContentPage';
 import { SETTING_RESULT_LIMIT, loadConfigSettingIndex, searchConfigSettings } from '../services/configSettingService';
 import type { ConfigSettingEntry } from '../services/configSettingService';
 import type { RichNode } from '../types/richContent';
+import { mutedText } from '../theme';
 
 const Results = styled.ol`
     list-style: none;
@@ -37,7 +38,8 @@ const Results = styled.ol`
 
 const Muted = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const SearchBox = styled.div`

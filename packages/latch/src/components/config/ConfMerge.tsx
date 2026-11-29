@@ -29,6 +29,7 @@ import {
     ordinalSuffix,
 } from '../../services/confMergeService';
 import type { MergeLayer, MergeLayerType } from '../../services/confMergeService';
+import { mutedText } from '../../theme';
 
 export interface ConfMergeState {
     file: string;
@@ -92,7 +93,8 @@ const LayerControls = styled.div`
 const Path = styled.code`
     display: block;
     margin-bottom: ${variables.spacingSmall};
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const ReadOrder = styled.ol`
@@ -105,7 +107,8 @@ const ReadOrder = styled.ol`
 `;
 
 const Muted = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const Pre = styled.pre`

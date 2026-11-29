@@ -21,6 +21,7 @@ import {
     preferredAuthIndex,
 } from '../services/splunkApiService';
 import type { ApiEndpoint, SnippetFormat } from '../services/splunkApiService';
+import { mutedText } from '../theme';
 
 const Snippet = styled.pre`
     ${mixins.typography('monoSmallBody')};
@@ -34,7 +35,8 @@ const Snippet = styled.pre`
 `;
 
 const Notes = styled.div`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
     margin-top: ${variables.spacingMedium};
 `;
 

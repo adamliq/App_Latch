@@ -13,6 +13,7 @@ import { StatusBadge } from '../StatusDisplay';
 import { confArticleForFile, confCheck, confDetectFile, confParseText, confSpecFiles } from '../../services/confCheckService';
 import { findSettingEntry, loadConfigSettingIndex } from '../../services/configSettingService';
 import type { ConfigSettingEntry } from '../../services/configSettingService';
+import { mutedText } from '../../theme';
 
 export interface ConfCheckerState {
     text: string;
@@ -54,7 +55,8 @@ const Chips = styled.div`
     flex-wrap: wrap;
     gap: ${variables.spacingSmall};
     margin-top: ${variables.spacingXSmall};
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

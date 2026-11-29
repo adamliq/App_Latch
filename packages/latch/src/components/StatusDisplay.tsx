@@ -5,6 +5,7 @@ import { mixins, variables } from '@splunk/themes';
 
 import { statusKind } from '../services/assuranceService';
 import type { StatusKind } from '../services/assuranceService';
+import { mutedText } from '../theme';
 
 const BADGE_TYPES: Record<StatusKind, 'notificationPositive' | 'notificationCaution' | 'notificationNegative' | 'severityUnknown'> = {
     good: 'notificationPositive',
@@ -41,7 +42,8 @@ const Kpi = styled.div`
     padding: ${variables.spacingMedium};
 
     > span {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
         display: block;
     }
     > strong {
@@ -50,7 +52,8 @@ const Kpi = styled.div`
         margin: ${variables.spacingXSmall} 0;
     }
     > small {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 

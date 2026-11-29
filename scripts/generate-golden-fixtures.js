@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const upstream = require('./lib/upstream');
+const { withoutExcludedEndpoints } = require('./lib/apiAtlas');
 
 const OUT_DIR = path.join(__dirname, '..', 'packages', 'latch', 'src', 'test', 'fixtures');
 
@@ -37,8 +38,10 @@ function restApiRequests() {
         'apiPyQuote',
         'apiRequestSnippet',
     ]);
+    // The endpoint list the app ships (indexes must match).
+    const atlas = withoutExcludedEndpoints(api.splunkApiAtlas);
     const cases = [];
-    api.splunkApiAtlas.endpoints.forEach((endpoint, index) => {
+    atlas.endpoints.forEach((endpoint, index) => {
         if (!endpoint.paths || index % 4 !== 0) return;
         const bases = api.apiBaseOptions(endpoint);
         const auths = api.apiAuthOptions(endpoint.component);
@@ -64,7 +67,7 @@ function restApiRequests() {
             });
         });
     });
-    const endpoints = api.splunkApiAtlas.endpoints
+    const endpoints = atlas.endpoints
         .map((endpoint, index) => ({ endpoint, index }))
         .filter(({ index }) => index % 3 === 0)
         .map(({ endpoint, index }) => ({

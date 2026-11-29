@@ -22,10 +22,12 @@ import {
     topologyNotes,
 } from '../services/portsMatrixService';
 import type { PortFlow } from '../services/portsMatrixService';
+import { mutedText } from '../theme';
 
 const Sub = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const CODE_FIELDS = new Set(['srcConfig', 'dstConfig', 'srcStanza', 'dstStanza']);

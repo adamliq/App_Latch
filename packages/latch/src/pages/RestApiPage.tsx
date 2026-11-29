@@ -28,6 +28,7 @@ import {
 } from '../services/splunkApiService';
 import type { ApiEndpoint } from '../services/splunkApiService';
 import { confArticleSlug } from '../services/referenceArticleService';
+import { mutedText } from '../theme';
 
 const { endpoints } = apiAtlas;
 const productKeys = Object.keys(apiAtlas.components);
@@ -39,7 +40,8 @@ const Mono = styled.code`
 `;
 
 const Muted = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
     display: block;
 `;
 

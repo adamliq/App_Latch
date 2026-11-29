@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const upstream = require('./lib/upstream');
+const { withoutExcludedEndpoints } = require('./lib/apiAtlas');
 
 const OUT_DIR = path.join(__dirname, '..', 'packages', 'latch', 'src', 'data', 'generated');
 
@@ -35,7 +36,6 @@ const SIMPLE_OUTPUTS = [
     ['network-flows.json', 'networkFlowsTableData'],
     ['cisa-questions.json', 'questionsTableData'],
     ['soc-metrics.json', 'socMetricsTableData'],
-    ['splunk-api-atlas.json', 'splunkApiAtlas'],
     ['conf-spec-index.json', 'CONF_SPEC_INDEX'],
     ['viability-register.json', 'viabilityAssessmentData'],
     ['catalogue-mappings.json', 'sourceCatalogueMappings'],
@@ -222,6 +222,11 @@ function main() {
         writeJson(fileName, value);
         console.log(`${fileName}: ${count(value)}`);
     });
+
+    // The REST API reference, less the endpoints scripts/lib/apiAtlas.js excludes.
+    const atlas = withoutExcludedEndpoints(upstream.evaluateBinding('splunkApiAtlas'));
+    writeJson('splunk-api-atlas.json', atlas);
+    console.log(`splunk-api-atlas.json: ${atlas.endpoints.length} endpoints`);
 
     // Roles & capabilities: the role/capability matrix plus the small lookup
     // tables the upstream role tools use alongside it.

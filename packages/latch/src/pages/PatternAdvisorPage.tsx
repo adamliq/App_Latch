@@ -39,6 +39,7 @@ import {
 import type { AdvisorAnswers, AdvisorPattern, AdvisorRecommendation } from '../services/advisorService';
 import { loggingPatterns } from '../services/loggingPatternService';
 import { flowsForPattern } from '../services/portsMatrixService';
+import { mutedText } from '../theme';
 
 const Layout = styled.div`
     display: grid;
@@ -73,7 +74,8 @@ const Actions = styled.div`
 
 const Kicker = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+    ${mixins.typography('smallBody', { weight: 'semiBold' })};
+    color: ${mutedText};
     text-transform: uppercase;
     letter-spacing: 0.04em;
 `;
@@ -114,7 +116,7 @@ const Flow = styled.ol`
     li + li::before {
         content: '→';
         margin-inline-end: ${variables.spacingSmall};
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
     }
 `;
 
@@ -125,13 +127,15 @@ const Columns = styled.div`
 `;
 
 const Muted = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const SectionLabel = styled.span`
     display: block;
     margin: ${variables.spacingSmall} 0 ${variables.spacingXSmall};
-    ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+    ${mixins.typography('smallBody', { weight: 'semiBold' })};
+    color: ${mutedText};
     text-transform: uppercase;
     letter-spacing: 0.04em;
 `;

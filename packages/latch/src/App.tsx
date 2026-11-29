@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect, useRef } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
-import styled from 'styled-components';
+import styled, { createGlobalStyle } from 'styled-components';
 import Heading from '@splunk/react-ui/Heading';
 import { variables } from '@splunk/themes';
 
@@ -10,6 +10,7 @@ import PageLoadingFallback from './components/PageLoadingFallback';
 import NotFoundPage from './pages/NotFoundPage';
 import { appRoutes } from './routes';
 import { APP_DISPLAY_NAME } from './appInfo';
+import { mutedText } from './theme';
 
 // @splunk/react-page's "fixed" layout gives the app a viewport-height,
 // position: relative container with overflow hidden, so the app must scroll
@@ -65,8 +66,14 @@ const AppMain = styled.main`
     padding: ${variables.spacingLarge};
     background: ${variables.backgroundColorPage};
 
+    /* Focusable so keyboard users can scroll it (it is the page's scroll
+       container); the ring shows only for keyboard focus. */
     &:focus {
         outline: none;
+    }
+    &:focus-visible {
+        outline: 2px solid ${variables.focusColor};
+        outline-offset: -2px;
     }
 
     @media (max-width: 900px) {
@@ -112,7 +119,7 @@ function MainRegion({ children }: { children: React.ReactNode }): React.JSX.Elem
     }, [location.pathname, location.search]);
 
     return (
-        <AppMain id="main-content" tabIndex={-1} ref={mainRef}>
+        <AppMain id="main-content" tabIndex={0} ref={mainRef}>
             {/* Keyed by page so an error in one page doesn't persist after navigating away. */}
             <ErrorBoundary key={location.pathname}>{children}</ErrorBoundary>
         </AppMain>
@@ -129,9 +136,21 @@ function focusMainContent(event: React.MouseEvent<HTMLAnchorElement>): void {
     main?.focus();
 }
 
+/**
+ * SUIT colours definition-list terms with its muted colour, which falls below
+ * AA contrast in the enterprise light theme; this applies the accessible one
+ * everywhere, including dialogs (rendered outside the app's own tree).
+ */
+const AccessibleTerms = createGlobalStyle`
+    dt[data-test='term'] {
+        color: ${mutedText};
+    }
+`;
+
 function App(): React.JSX.Element {
     return (
         <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <AccessibleTerms />
             <AppShell>
                 <SkipLink href="#main-content" onClick={focusMainContent}>
                     Skip to main content

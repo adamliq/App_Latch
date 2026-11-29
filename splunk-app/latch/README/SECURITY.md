@@ -13,16 +13,17 @@ to a typical integration app.
 1. Splunk Web serves the app's compiled JavaScript bundle
    (`appserver/static/pages/latch_app.js`) to the browser, the same
    way it serves any other app's static assets.
-2. The bundle runs entirely client-side. All taxonomy, source-catalogue,
-   logging-pattern, and health-check data is embedded in the bundle at build
-   time (see `packages/latch/src/data/generated/*.json`) — nothing is
-   fetched over the network at runtime.
+2. The bundle runs entirely client-side. All reference data is embedded at
+   build time (see `packages/latch/src/data/generated/`) in the bundle or in
+   the lazily-loaded chunks beside it, which Splunk Web serves from the
+   same `appserver/static/pages/` directory on first use — nothing is
+   fetched from anywhere else.
 3. The only Splunk-provided data the app reads is the current user's
    session/theme context, exposed by Splunk Web to every app
    (`__splunkd_partials__`, used by `@splunk/react-page`) and
-   `window.$C` (used by `@splunk/splunk-utils/config` to show the signed-in
-   username and Splunk version on the Home/About pages). Neither is logged,
-   persisted, or sent anywhere.
+   `window.$C` (used by `@splunk/splunk-utils/config` to show the Splunk
+   version on the About page). Neither is logged, persisted, or sent
+   anywhere.
 
 ## Frontend security controls
 
@@ -31,8 +32,15 @@ to a typical integration app.
   There is no `dangerouslySetInnerHTML`, `innerHTML` assignment, or
   equivalent anywhere in the source.
 - **No `eval`, `Function`, or dynamic script injection.**
-- **No secrets in the browser.** The app has no secrets to store; nothing is
-  written to `localStorage`, `sessionStorage`, or `IndexedDB`.
+- **No secrets in the browser.** The app has no secrets to store. The only
+  browser storage is the S3 calculator's own inputs and saved scenarios in
+  `localStorage` (see `PRIVACY.md`). A stored entry is only ever treated as
+  data: parsed as JSON (a malformed one is ignored), merged onto the
+  calculator's defaults, and displayed through React's escaped text
+  rendering.
+- **Imported files are data only.** The S3 calculator's JSON import is read
+  in the browser with `FileReader`, parsed with `JSON.parse` and merged the
+  same way; it is never evaluated or uploaded.
 - **No dev-only code ships to production.** `scripts/build.js` scans the
   compiled output and fails the build if it finds a `localhost` dev-server
   URL, webpack hot-reload code, or a source map.

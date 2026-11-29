@@ -387,9 +387,12 @@ function convertAttributes(node, tag) {
     if (tag === 'time' && attr(node, 'datetime')) props.dateTime = attr(node, 'datetime');
 
     const ariaLabel = attr(node, 'aria-label');
-    if (ariaLabel && ['nav', 'div', 'section', 'table', 'ul', 'ol', 'aside'].includes(tag)) props['aria-label'] = ariaLabel;
+    // A plain div has no role to name (aria-label is prohibited there), so a
+    // div keeps its label only as a region, below.
+    if (ariaLabel && ['nav', 'section', 'table', 'ul', 'ol', 'aside'].includes(tag)) props['aria-label'] = ariaLabel;
     // Scrollable table wrappers are keyboard-focusable regions upstream; keep that.
     if (tag === 'div' && attr(node, 'role') === 'region' && ariaLabel) {
+        props['aria-label'] = ariaLabel;
         props.role = 'region';
         props.tabIndex = 0;
     }

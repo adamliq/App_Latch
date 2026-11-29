@@ -14,6 +14,7 @@ import StaticContentPage from './StaticContentPage';
 import { domainName, lifecycle, lifecycleLights, lifecycleMatches } from '../services/lifecycleService';
 import type { LifecycleSelection } from '../services/lifecycleService';
 import { findReferenceArticle } from '../services/referenceArticleService';
+import { mutedText } from '../theme';
 
 const Toolbar = styled.div`
     display: flex;
@@ -100,7 +101,8 @@ const LayerButton = styled.button<{ $tone: Tone; $color: string; $width: number 
         display: block;
     }
     span {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 
@@ -116,7 +118,8 @@ const DomainButton = styled.button<{ $tone: Tone; $color: string }>`
 
     small {
         display: block;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 
@@ -161,7 +164,8 @@ const Chips = styled.div`
 
 const Kicker = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+    ${mixins.typography('smallBody', { weight: 'semiBold' })};
+    color: ${mutedText};
     text-transform: uppercase;
     letter-spacing: 0.04em;
 `;

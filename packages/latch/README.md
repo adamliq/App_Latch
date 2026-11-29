@@ -49,25 +49,32 @@ Splunk Web → reload the page.
 ```
 src/
   index.tsx               Entry point: mounts <App/> via @splunk/react-page
-  App.tsx                 Theme, router, top nav, error boundary
-  routes.tsx              Single source of truth for pages <-> nav tabs
+  App.tsx                 Theme, router, sidebar navigation, error boundary
+  routes.tsx              Single source of truth for pages <-> sidebar groups
+  routing/pagePaths.json  Page key -> route, shared with scripts/extract-content.js
   appInfo.ts              Version/vendor constants shown in the UI
   pages/                  One component per route (lazy-loaded)
   components/             Shared presentational components
   components/taxonomy/    Taxonomy tree + detail panel
   services/                Typed accessors over the bundled reference data
   types/                   TypeScript interfaces for each data shape
-  data/generated/          JSON extracted from the original HTML tool (see scripts/extract-data.js)
-  test/                    Jest setup
+  data/generated/          JSON extracted from the original HTML tool (scripts/extract-data.js)
+  data/generated/content/  Page bodies, reference articles and prompts as a whitelisted
+                           element tree (scripts/extract-content.js), rendered by RichContent
+  test/                    Jest setup, and golden fixtures produced by running the upstream
+                           calculators themselves (scripts/generate-golden-fixtures.js)
 ```
 
 ## Data flow
 
-All reference data (`data/generated/*.json`) was extracted once from the
-original static HTML tool (`scripts/extract-data.js` at the repo root) and is
-committed as plain JSON. Nothing is fetched at runtime; `services/*.ts`
-import the JSON directly and expose typed, derived views (tree building,
-filtering, health-check derivation) over it.
+All reference data (`data/generated/*.json`) is extracted from the original
+static HTML tool (`scripts/extract-data.js` and `scripts/extract-content.js`
+at the repo root) and committed as plain JSON; re-run both after refreshing
+the upstream HTML, then `scripts/generate-golden-fixtures.js`. Nothing is
+fetched from outside the app at runtime: `services/*.ts` import the JSON
+(larger datasets as lazily-loaded chunks) and expose typed, derived views
+over it, and each calculator is a pure function tested against the
+upstream implementation's own outputs.
 
 ## Build and package
 

@@ -1,7 +1,8 @@
 # Latch
 
-Browse the LATCH SIEM onboarding taxonomy, source catalogue, logging
-patterns and health checks — packaged as a Splunk UI Toolkit (SUIT) app.
+Assess, design and assure SIEM data source onboarding: the LATCH taxonomy,
+onboarding calculators, logging patterns, health checks and Splunk reference
+material — packaged as a Splunk UI Toolkit (SUIT) app.
 
 See the `README/` directory for full documentation:
 

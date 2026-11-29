@@ -5,6 +5,7 @@ import Link from '@splunk/react-ui/Link';
 import { mixins, variables } from '@splunk/themes';
 
 import type { RichNode, RichProps } from '../types/richContent';
+import { mutedText } from '../theme';
 
 /**
  * Renders the static content extracted from the upstream HTML tool (see
@@ -292,7 +293,7 @@ export const RichContentRoot = styled.div`
         margin: 0;
         padding-inline-start: ${variables.spacingMedium};
         border-inline-start: 3px solid ${variables.borderColorStrong};
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
     }
 
     details > summary { cursor: pointer; color: ${variables.contentColorLink}; }
@@ -314,7 +315,7 @@ export const RichContentRoot = styled.div`
         font-weight: ${variables.fontWeightSemiBold};
     }
     tbody tr:nth-child(even) td { background: ${variables.backgroundColorHover}; }
-    caption { caption-side: bottom; color: ${variables.contentColorMuted}; padding-top: ${variables.spacingXSmall}; }
+    caption { caption-side: bottom; color: ${mutedText}; padding-top: ${variables.spacingXSmall}; }
 
     .rc-table-wrap {
         overflow-x: auto;
@@ -324,11 +325,12 @@ export const RichContentRoot = styled.div`
 
     .rc-section { scroll-margin-top: ${variables.spacingLarge}; }
     .rc-eyebrow {
-        ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+        ${mixins.typography('smallBody', { weight: 'semiBold' })};
+        color: ${mutedText};
         text-transform: uppercase;
         letter-spacing: 0.04em;
     }
-    .rc-muted, .rc-meta { color: ${variables.contentColorMuted}; }
+    .rc-muted, .rc-meta { color: ${mutedText}; }
     .rc-meta { display: flex; flex-wrap: wrap; gap: ${variables.spacingXSmall}; }
 
     .rc-note {
@@ -346,7 +348,8 @@ export const RichContentRoot = styled.div`
         overflow-x: auto;
         > small {
             display: block;
-            ${mixins.typography('smallBody', { color: 'muted' })};
+            ${mixins.typography('smallBody')};
+            color: ${mutedText};
             margin-top: ${variables.spacingXSmall};
         }
         > span + span { margin-inline-start: 1.5em; }
@@ -413,7 +416,7 @@ export const RichContentRoot = styled.div`
     }
     .rc-arrow {
         text-align: center;
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
         margin: ${variables.spacingXSmall} 0;
     }
     .rc-legend {
@@ -438,7 +441,7 @@ export const RichContentRoot = styled.div`
     .rc-tone-gate { border-color: ${variables.notificationColorCaution}; }
     .rc-number {
         ${mixins.typography('title4')};
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
         min-width: 1.5em;
     }
     summary > .rc-number {
@@ -501,7 +504,7 @@ export const RichContentRoot = styled.div`
     .spec-stanza { scroll-margin-top: ${variables.spacingLarge}; }
     .spec-type {
         display: inline-block;
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
         margin-inline-end: ${variables.spacingXSmall};
     }
     .spec-first { display: block; }

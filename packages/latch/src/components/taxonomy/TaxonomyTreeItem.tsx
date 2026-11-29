@@ -8,6 +8,7 @@ import { variables } from '@splunk/themes';
 
 import type { TaxonomyTreeNode } from '../../types/taxonomy';
 import { getItemDisplayCode } from '../../services/taxonomyService';
+import { accentText } from '../../theme';
 
 const ItemContent = styled.div<{ $selected: boolean }>`
     display: flex;
@@ -20,7 +21,7 @@ const ItemContent = styled.div<{ $selected: boolean }>`
 const Code = styled.span`
     font-family: monospace;
     font-weight: bold;
-    color: ${variables.contentColorAccent};
+    color: ${accentText};
     white-space: nowrap;
 `;
 

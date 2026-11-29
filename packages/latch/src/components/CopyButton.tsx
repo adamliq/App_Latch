@@ -4,6 +4,7 @@ import Button from '@splunk/react-ui/Button';
 import { mixins, variables } from '@splunk/themes';
 
 import { copyText } from '../utils/clipboard';
+import { mutedText } from '../theme';
 
 const Wrapper = styled.span`
     display: inline-flex;
@@ -12,7 +13,8 @@ const Wrapper = styled.span`
 `;
 
 const Status = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 interface CopyButtonProps {

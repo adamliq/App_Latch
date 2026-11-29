@@ -14,6 +14,7 @@ import PageHeader from '../components/PageHeader';
 import { InternalLink } from '../components/RichContent';
 import promptsData from '../data/generated/content/prompts.json';
 import type { PromptLibraryEntry } from '../types/richContent';
+import { mutedText } from '../theme';
 
 const prompts = promptsData as PromptLibraryEntry[];
 
@@ -61,7 +62,8 @@ const PromptText = styled.pre`
 `;
 
 const Description = styled.p`
-    ${mixins.typography('body', { color: 'muted' })};
+    ${mixins.typography('body')};
+    color: ${mutedText};
     margin: ${variables.spacingXSmall} 0 ${variables.spacingMedium};
 `;
 

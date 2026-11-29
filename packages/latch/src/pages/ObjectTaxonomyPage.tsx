@@ -37,6 +37,7 @@ import {
 import type { SotObject } from '../services/objectTaxonomyService';
 import { findReferenceArticle } from '../services/referenceArticleService';
 import { resolveNodeReference } from '../services/taxonomyService';
+import { accentText, mutedText } from '../theme';
 
 const Layout = styled.div`
     display: grid;
@@ -64,12 +65,13 @@ const Pills = styled.div`
 `;
 
 const Muted = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const Code = styled.span`
     font-family: monospace;
-    color: ${variables.contentColorAccent};
+    color: ${accentText};
     margin-inline-end: ${variables.spacingXSmall};
 `;
 

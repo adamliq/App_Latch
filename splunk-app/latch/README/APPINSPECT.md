@@ -12,13 +12,13 @@ python3 -m venv /tmp/appinspect-venv
 /tmp/appinspect-venv/bin/pip install splunk-appinspect
 
 npm run build && npm run package   # produces release/latch-<version>.spl
-/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.1.0.spl --mode precert
+/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.2.0.spl --mode precert
 ```
 
 `--mode precert` runs the same, stricter rule set used for Splunkbase
 pre-certification (a superset of `--mode test`).
 
-## Last recorded result (splunk-appinspect 4.4.0, `--mode precert`, app v1.1.0)
+## Last recorded result (splunk-appinspect 4.4.0, `--mode precert`, app v1.2.0)
 
 ```
 error:  0
@@ -33,10 +33,7 @@ Total: 254
 
 `check_for_custom_mako_templates` reports `N/A` (not applicable) —
 confirming the Mako-template migration (see below) left no custom Mako
-template in the package. The higher `not_applicable`/`success`/`Total`
-counts here, versus the earlier 1.0.0-era result (`splunk-appinspect`
-4.2.1: 149/97/249), reflect a larger total rule set in the newer
-`splunk-appinspect` release, not new findings in this app.
+template in the package.
 
 All 3 warnings are known, accepted, and explained below — none require a
 code change:
@@ -45,7 +42,23 @@ code change:
 | --- | --- | --- |
 | `check_for_updates_disabled` | `check_for_updates` is `True` in `[package]`, which AppInspect flags for *private, unlisted* apps | Intentional: `check_for_updates` must stay enabled for a real Splunkbase-listed app (this is also an explicit requirement of this project). The warning only fires because AppInspect assumes a private/unlisted test context; it does not apply once the app is actually listed on Splunkbase. |
 | `check_for_splunk_js` | Detects the string `splunkjs/mvc` inside the compiled JS bundle | Comes from `@splunk/react-page`'s own internal layout-detection code (`document.querySelector('header[data-view="splunkjs/mvc/headerview"]')`), not from any code in this app. AppInspect's own message says: *"Please ignore this warning as it has no impact to your Splunk app."* |
-| `check_for_splunk_js_header_and_footer_view` | Same match as above, flagged again under the "deprecated features" rule set | Same root cause and justification as above — it's Splunk's own official `@splunk/react-page` package doing feature detection against older Splunk Web layouts, not this app using the deprecated `HeaderView`/`FooterView` API. |
+| `check_hostnames_and_ips` | Private or documentation IP addresses in lazily-loaded content chunks (`10.1.2.3`, `10.1.5.25`, `10.50.12.81`, `192.168.1.1`, `192.168.1.2`, `192.168.1.10`, `192.0.2.3`, `198.51.100.0`, `198.51.100.42`, `203.0.113.20`) | Example values in the bundled reference content — `.conf` setting examples, network flow and REST request examples. `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24` are the RFC 5737 documentation ranges, and the `10.x`/`192.168.x` values are illustrative RFC 1918 addresses. None identifies a real system, and the app never connects to any of them. |
+
+1.1.0 reported `check_for_splunk_js_header_and_footer_view` instead of
+`check_hostnames_and_ips`; the former no longer fires, and the latter is new
+because 1.2.0 ships the Splunk reference content those examples come from.
+
+### A failure this release avoided: `check_for_app_install_endpoint`
+
+The first 1.2.0 build **failed** `check_for_app_install_endpoint`: the REST
+API reference listed the `apps/appinstall` endpoint (install an app from a
+file or URL). The app never calls it — it only documents it — but the check
+fails any package containing the string, because that endpoint has been
+deprecated since Splunk 6.6. Rather than disguise the string, the release
+leaves that one deprecated endpoint out of the bundled reference
+(`scripts/lib/apiAtlas.js`, applied by both the extraction and the golden
+fixtures); its replacement, `apps/local`, is still listed. The REST API page
+therefore lists 394 of the upstream atlas's 395 endpoints.
 
 Before a real Splunkbase submission, re-run this check against whatever the
 current `splunk-appinspect` release is (rules and trusted-library lists

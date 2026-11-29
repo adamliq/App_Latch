@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import Button from '@splunk/react-ui/Button';
 import Table from '@splunk/react-ui/Table';
 import { mixins, pick, variables } from '@splunk/themes';
+import { mutedText } from '../theme';
 
 /**
  * Small single-series SVG charts (no chart library): horizontal bars and a
@@ -64,7 +65,7 @@ const Figure = styled.figure`
         font-size: 12px;
     }
     .muted {
-        fill: ${variables.contentColorMuted};
+        fill: ${mutedText};
     }
     .value {
         font-weight: 600;
@@ -101,7 +102,8 @@ const Tooltip = styled.div`
         ${mixins.typography('body', { weight: 'semiBold' })};
     }
     span {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 

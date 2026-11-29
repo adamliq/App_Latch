@@ -18,6 +18,7 @@ import { StatusBadge } from '../StatusDisplay';
 import { confFileById, configFiles } from '../../services/confMergeService';
 import type { ConfFileRecord, ConfTier } from '../../services/confMergeService';
 import { findReferenceArticle } from '../../services/referenceArticleService';
+import { mutedText } from '../../theme';
 
 export interface ConfTreeState {
     platform: string;
@@ -69,7 +70,8 @@ const FileList = styled.div`
 
 const Muted = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const Controls = styled.div`

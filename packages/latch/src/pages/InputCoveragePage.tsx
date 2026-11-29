@@ -15,6 +15,7 @@ import FilterableTable from '../components/FilterableTable';
 import type { TableColumn, TableFilter } from '../components/FilterableTable';
 import StaticContentPage from './StaticContentPage';
 import coverageJson from '../data/generated/input-coverage.json';
+import { mutedText } from '../theme';
 
 type Row = Record<string, unknown>;
 
@@ -110,12 +111,14 @@ const GroupCard = styled.section`
 
 const Muted = styled.span`
     display: block;
-    ${mixins.typography('body', { color: 'muted' })};
+    ${mixins.typography('body')};
+    color: ${mutedText};
 `;
 
 const Note = styled.p`
     margin: ${variables.spacingSmall} 0;
-    ${mixins.typography('body', { color: 'muted' })};
+    ${mixins.typography('body')};
+    color: ${mutedText};
 `;
 
 const Section = styled.section`

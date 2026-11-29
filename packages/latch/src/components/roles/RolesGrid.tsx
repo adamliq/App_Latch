@@ -18,6 +18,7 @@ import {
 } from '../../services/rolesService';
 import type { GridCoverage, GridSort } from '../../services/rolesService';
 import { downloadFile, toCsv } from '../../utils/csv';
+import { mutedText } from '../../theme';
 
 const Controls = styled.div`
     display: flex;
@@ -77,7 +78,7 @@ const Grid = styled.table`
     }
     small {
         display: block;
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
     }
 `;
 

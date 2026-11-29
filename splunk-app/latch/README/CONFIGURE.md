@@ -12,10 +12,10 @@ Splunk AppInspect requires for any shipped package — see
 
 ## Required capabilities per page
 
-Every page in the app (Home, Taxonomy Explorer, Source Catalogue, Logging
-Patterns, Health Checks, Glossary, About) requires only the ability to view
-the app itself. No page performs a privileged action, so no additional
-Splunk capability is required beyond standard app visibility.
+Every page in the app requires only the ability to view the app itself. No
+page calls a Splunk REST endpoint or performs a privileged action (the REST
+API page only *builds* example requests for you to run elsewhere), so no
+additional Splunk capability is required beyond standard app visibility.
 
 ## If you were expecting a setup page
 

@@ -3,10 +3,17 @@ import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import DefinitionList from '@splunk/react-ui/DefinitionList';
 import Message from '@splunk/react-ui/Message';
+import styled from 'styled-components';
 import * as splunkConfig from '@splunk/splunk-utils/config';
+import { variables } from '@splunk/themes';
 
 import { renderDefinitionRows } from '../components/DefinitionRows';
 import { APP_DISPLAY_NAME, APP_VERSION, APP_VENDOR, APP_DESCRIPTION } from '../appInfo';
+
+const List = styled.ul`
+    margin: ${variables.spacingSmall} 0 0;
+    padding-inline-start: 1.5em;
+`;
 
 function AboutPage(): React.JSX.Element {
     return (
@@ -26,22 +33,27 @@ function AboutPage(): React.JSX.Element {
 
             <Heading level={3}>Data source</Heading>
             <P>
-                All content in this app — the taxonomy, source catalogue, logging patterns and
-                health-check definitions — is bundled with the app as static reference data. No
-                external network calls, credentials, or Splunk indexes are required to use it.
+                All content in this app — the taxonomy, catalogues, patterns, health checks, reference
+                articles and calculator models — is bundled with the app as static reference data,
+                extracted from the upstream LATCH tool. Calculators run entirely in your browser: no
+                external network calls, credentials, or Splunk indexes are required. The S3 &amp;
+                Federated Search cost calculator remembers its inputs and saved scenarios in this
+                browser&apos;s local storage only.
             </P>
 
             <Heading level={3}>Known limitations in this release</Heading>
             <Message type="info">
                 <P>
-                    This release focuses on the taxonomy browser, source catalogue, logging pattern
-                    reference, health-check catalogue, and glossary, with reference data kept in sync
-                    with the current upstream source. The upstream tool has since grown a much larger
-                    set of pages — assessment calculators, a logging-pattern advisor wizard, an
-                    assurance rollup dashboard, sizing calculators, a Splunk configuration-file
-                    reference, and more — that are not yet ported to this Splunk UI Toolkit app and
-                    are candidates for a future release. See RELEASE_NOTES.md for the full list.
+                    Every page of the upstream tool is available. These interactive extras are not yet
+                    ported:
                 </P>
+                <List>
+                    <li>the onboarding flow&apos;s interactive journey map and browser-local progress tracker;</li>
+                    <li>the component ports matrix&apos;s custom-port overrides, TLS overlay, cell dialog and firewall-rule export;</li>
+                    <li>the HTML and Markdown report exports of the viability assessment and logging pattern advisor;</li>
+                    <li>the editable per-tenant coverage trackers on the input coverage page;</li>
+                    <li>the taxonomy sunburst charts and the search across all pages.</li>
+                </List>
             </Message>
 
             <Heading level={3}>Support and feedback</Heading>

@@ -5,6 +5,7 @@ import { mixins, variables } from '@splunk/themes';
 
 import RichContent from './RichContent';
 import type { RichNode } from '../types/richContent';
+import { mutedText } from '../theme';
 
 const Header = styled.div`
     margin-bottom: ${variables.spacingLarge};
@@ -16,7 +17,8 @@ const Header = styled.div`
 `;
 
 const Eyebrow = styled.div`
-    ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+    ${mixins.typography('smallBody', { weight: 'semiBold' })};
+    color: ${mutedText};
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin-bottom: ${variables.spacingXSmall};

@@ -19,8 +19,9 @@ describe('App', () => {
         render(<App />);
         expect(await screen.findByRole('heading', { level: 1, name: 'Latch' })).toBeInTheDocument();
         expect(
-            await screen.findByRole('heading', { level: 2, name: /SIEM onboarding and assurance reference/i })
+            await screen.findByRole('heading', { level: 2, name: 'LATCH turns log onboarding into a governed decision path.' })
         ).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'LATCH at a glance' })).toBeInTheDocument();
         expect(within(sidebar()).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     });
 
@@ -38,7 +39,7 @@ describe('App', () => {
     it('navigates via a sidebar link inside a collapsed group', async () => {
         const user = userEvent.setup();
         render(<App />);
-        await screen.findByRole('heading', { level: 2, name: /SIEM onboarding/i });
+        await screen.findByRole('heading', { level: 2, name: 'LATCH turns log onboarding into a governed decision path.' });
 
         await user.click(within(sidebar()).getByRole('button', { name: 'Taxonomies' }));
         await user.click(within(sidebar()).getByRole('link', { name: 'Onboard taxonomy' }));
@@ -50,7 +51,7 @@ describe('App', () => {
     it('keeps the browser back button working across in-app navigation', async () => {
         const user = userEvent.setup();
         render(<App />);
-        await screen.findByRole('heading', { level: 2, name: /SIEM onboarding/i });
+        await screen.findByRole('heading', { level: 2, name: 'LATCH turns log onboarding into a governed decision path.' });
 
         await user.click(within(sidebar()).getByRole('button', { name: 'Framework & methods' }));
         await user.click(within(sidebar()).getByRole('link', { name: 'Concepts & definitions' }));
@@ -58,7 +59,7 @@ describe('App', () => {
 
         window.history.back();
 
-        expect(await screen.findByRole('heading', { level: 2, name: /SIEM onboarding/i })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { level: 2, name: 'LATCH turns log onboarding into a governed decision path.' })).toBeInTheDocument();
     });
 
     it('shows a not-found message for an unknown in-app route', async () => {

@@ -10,11 +10,12 @@ import { variables } from '@splunk/themes';
 import type { TaxonomyNode } from '../../types/taxonomy';
 import { getItemDisplayCode, getTaxonomyPath } from '../../services/taxonomyService';
 import { renderDefinitionRows } from '../DefinitionRows';
+import { mutedText } from '../../theme';
 
 const Breadcrumb = styled.nav`
     margin-bottom: ${variables.spacingMedium};
     font-size: ${variables.fontSizeSmall};
-    color: ${variables.contentColorMuted};
+    color: ${mutedText};
 `;
 
 const BadgeRow = styled.div`

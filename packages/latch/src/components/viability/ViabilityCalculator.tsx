@@ -40,6 +40,7 @@ import type {
 } from '../../services/viabilityCalculator';
 import { loggingPatternTaxonomyCode, viabilityDecisionKind } from '../../services/viabilityService';
 import { downloadFile, toCsv } from '../../utils/csv';
+import { mutedText } from '../../theme';
 
 const Toolbar = styled.div`
     display: flex;
@@ -50,7 +51,8 @@ const Toolbar = styled.div`
 `;
 
 const Hint = styled.span`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const Layout = styled.div`
@@ -94,7 +96,8 @@ const Output = styled.div`
 
     > span {
         display: block;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
     > strong {
         display: block;
@@ -103,7 +106,8 @@ const Output = styled.div`
     }
     > p {
         margin: 0;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 
@@ -117,7 +121,8 @@ const Card = styled.section`
 
 const Eyebrow = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted', weight: 'semiBold' })};
+    ${mixins.typography('smallBody', { weight: 'semiBold' })};
+    color: ${mutedText};
     text-transform: uppercase;
     letter-spacing: 0.04em;
 `;
@@ -135,7 +140,8 @@ const BigScore = styled.div`
 
     > span {
         display: block;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 
@@ -164,7 +170,8 @@ const Tiles = styled.dl`
         padding: ${variables.spacingXSmall} ${variables.spacingSmall};
     }
     dt {
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
     dd {
         margin: 0;

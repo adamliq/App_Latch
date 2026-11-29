@@ -13,6 +13,7 @@ import { variables } from '@splunk/themes';
 
 import PageHeader from '../components/PageHeader';
 import { frameworkConcepts, frameworkConceptCategories } from '../services/frameworkConceptService';
+import { mutedText } from '../theme';
 
 const Toolbar = styled.div`
     display: flex;
@@ -27,7 +28,7 @@ const Toolbar = styled.div`
 
 const Example = styled.p`
     margin-top: ${variables.spacingSmall};
-    color: ${variables.contentColorMuted};
+    color: ${mutedText};
     font-size: ${variables.fontSizeSmall};
 `;
 

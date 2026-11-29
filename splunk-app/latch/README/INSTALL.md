@@ -55,13 +55,14 @@ configuration is required.
 
 1. Replace the `latch/` app directory with the new version's contents (or
    let Splunk's app-install-from-file flow do this for you).
-2. Restart Splunk Web.
-3. **Clear your browser cache**, or hard-refresh the app's page, after an
-   upgrade — the compiled JavaScript bundle filename changes on every
-   release (content-hash based), so the new view template will reference the
-   new file, but a browser that aggressively caches the *view XML/HTML
-   template* itself (rather than the hashed JS, which is safe to cache
-   indefinitely) may need a forced reload the first time.
+2. Restart Splunk Web, or as an admin open `/en-US/_bump` and select
+   **Bump version**. Either changes the URLs Splunk Web serves app scripts
+   from. This matters because the app's entry script keeps the same name
+   (`latch_app.js`) in every release while the chunks it loads on demand
+   are named by content hash: a browser still holding the previous entry
+   script would ask for chunks the new release doesn't have.
+3. Hard-refresh the app's page (or clear the browser cache) the first time
+   you open it after the upgrade.
 
 ## Rollback procedure
 

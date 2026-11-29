@@ -1,9 +1,10 @@
 # Latch
 
-A Splunk UI Toolkit (SUIT) app that turns the LATCH SIEM onboarding taxonomy —
+A Splunk UI Toolkit (SUIT) app that turns the LATCH SIEM onboarding tool —
 originally a single static HTML reference tool — into an installable Splunk
-app: a taxonomy explorer, source catalogue, logging pattern reference, and
-health-check catalogue, running natively inside Splunk Web.
+app running natively inside Splunk Web: the LATCH taxonomy, onboarding and
+assessment calculators, logging patterns, health checks, coverage reference
+and Splunk reference material.
 
 The app is entirely self-contained. All reference data ships as static
 assets inside the app; there are no credentials, indexes, modular inputs, or
@@ -44,12 +45,11 @@ or Splunk Cloud Platform as you would any other app. See
 
 ## What was ported from the original tool, and what wasn't (yet)
 
-This release ports the taxonomy tree browser, source catalogue, logging
-pattern reference, health-check catalogue, and glossary as genuine SUIT/React
-pages, with reference data kept in sync with the current upstream source
-(`adamliq/Splunk_Taxonomy`). The upstream tool has since grown a much larger
-set of pages — assessment calculators, a logging-pattern advisor wizard, an
-assurance rollup dashboard, sizing calculators, a Splunk configuration-file
-reference, and more — that are **not yet ported**; see
-`splunk-app/latch/README/RELEASE_NOTES.md` for the full, grouped list and
-rationale.
+Every page of the upstream tool (`adamliq/Splunk_Taxonomy`) has a SUIT/React
+equivalent, with reference data and content extracted from the upstream
+source by `scripts/extract-data.js` and `scripts/extract-content.js`, and
+each calculator's model pinned to the upstream implementation by golden
+fixtures (`scripts/generate-golden-fixtures.js`). A few interactive extras
+are not yet ported (the onboarding journey tracker, ports-matrix overrides
+and exports, report exports, coverage trackers, sunburst charts and global
+search); see `splunk-app/latch/README/RELEASE_NOTES.md`.

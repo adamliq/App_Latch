@@ -26,10 +26,12 @@ import {
     viabilityTaxonomyCode,
 } from '../services/viabilityService';
 import type { ViabilityRecord } from '../services/viabilityService';
+import { mutedText } from '../theme';
 
 const Sub = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const decisionBadge = (value: string) => <StatusBadge value={value || 'Not assessed'} kind={viabilityDecisionKind(value)} />;

@@ -26,6 +26,7 @@ import {
     referenceArticles,
 } from '../services/referenceArticleService';
 import type { ReferenceArticle } from '../types/richContent';
+import { mutedText } from '../theme';
 
 const Toolbar = styled.div`
     display: flex;
@@ -39,7 +40,8 @@ const Toolbar = styled.div`
 `;
 
 const Muted = styled.p`
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
     margin: 0;
 `;
 

@@ -24,10 +24,12 @@ import {
 import type { AssuranceRecord } from '../services/assuranceService';
 import { healthCheckRows } from '../services/healthCheckService';
 import type { TaxonomyNode } from '../types/taxonomy';
+import { mutedText } from '../theme';
 
 const Sub = styled.span`
     display: block;
-    ${mixins.typography('smallBody', { color: 'muted' })};
+    ${mixins.typography('smallBody')};
+    color: ${mutedText};
 `;
 
 const Flow = styled.ol`
@@ -46,7 +48,7 @@ const Flow = styled.ol`
     li + li::before {
         content: '→';
         margin-inline-end: ${variables.spacingSmall};
-        color: ${variables.contentColorMuted};
+        color: ${mutedText};
     }
 `;
 
@@ -63,7 +65,8 @@ const Dimensions = styled.div`
     }
     span {
         display: block;
-        ${mixins.typography('smallBody', { color: 'muted' })};
+        ${mixins.typography('smallBody')};
+        color: ${mutedText};
     }
 `;
 

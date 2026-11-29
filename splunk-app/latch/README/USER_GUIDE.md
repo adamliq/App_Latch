@@ -1,65 +1,103 @@
 # User guide
 
-Latch has seven pages, reached from the tab bar at the top of the app.
+Latch is organised like the upstream LATCH tool: a sidebar on the left with
+**Home**, seven groups of pages, **Companion tools** and **About**. Select a
+group to expand it; the group holding the current page is always expanded.
 
 ## Home
 
-An overview of the app with quick-link cards to each reference area and a
-record count for each.
+What LATCH covers, a suggested "Start here" path through the app, quick
+actions, and at-a-glance counts (taxonomy terms, health-check templates,
+logging patterns, catalogue sources, reference articles), each linking to
+its page.
 
-## Taxonomy Explorer
+## Assess
 
-The LATCH TAX07 taxonomy as a browsable, searchable tree (over 2,900
-records: domains, groups, and current instance records).
+- **Viability assessment** — answer the calculator's questions (pre-filled
+  with typical answers) to get a decision, the blockers behind it, and a
+  radar of the scored dimensions; the assessment register lists recorded
+  assessments.
+- **Assessment hub** — the six Assessment Centre calculators: timestamp
+  quality, log format quality, INP (information-to-noise), CDC (context
+  dimension coverage), ICD (identifier coverage density) and cyber value.
+  Each opens at its own address, e.g. `#/assessments/icd`.
+- **Data source assurance** — assurance evidence and roll-up views per data
+  source.
+- **Onboarding flow** — the end-to-end path from viability through go-live
+  and the 90-day value review, with its stages and gates.
 
-- **Search** filters the tree to records (and their ancestors) whose code,
-  term, definition, or other fields match the text you type.
-- **Domain** filters to a single top-level domain.
-- Selecting a record shows its full detail — breadcrumb path, definition,
-  metadata, and any additional record-specific fields — in the panel on the
-  right.
-- The tree is keyboard-operable: use Tab to reach it, Enter/Space to expand
-  a node or select a record, and arrow keys to move between visible items.
+## Patterns & checks
 
-## Source Catalogue
+- **Logging pattern advisor** — answer the questions to get a recommended
+  logging pattern with its confidence, companion patterns, a comparison
+  radar and the implementation items.
+- **Logging patterns**, **Data source catalogue** and **Health checks** —
+  searchable, filterable reference tables. Select **View details** on a row
+  for the full record; catalogue event types show their MITRE ATT&CK data
+  component and Splunk CIM mappings. A health check can be linked to
+  directly (`#/health?test=<id>`) and opened in the taxonomy.
 
-A table of SIEM data sources (firewalls, EDR, identity providers, etc.) with
-their expected events, use cases, priority, and coverage/assurance state.
-Search and filter by category or priority; select **View details** on a row
-to see the full record, including its required event types, each mapped to
-a MITRE ATT&CK data component and a Splunk CIM data model where applicable.
+## Calculators
 
-## Logging Patterns
+- **Index sizing** — storage and indexer estimates from daily ingest,
+  retention and replication settings.
+- **S3 & Federated Search cost** — models writing data from Ingest Processor
+  to Amazon S3 and searching it with Federated Search: volume, compression,
+  retention, storage classes and lifecycle, requests, KMS, Glue, SQS,
+  transfer, replication, the cost summary and drivers, a capacity dashboard
+  with charts, four architecture scenarios, a long-term projection and a
+  break-even point. Every price is yours to enter (defaults are illustrative
+  only). Sections collapse; **Go to section** jumps to one, and the bar
+  keeps the monthly and annual totals in view. Inputs are remembered in this
+  browser; **Save current inputs as a named scenario** keeps named copies,
+  and the export buttons download JSON, CSV or a Markdown report.
 
-A reference table of approved collection topologies (how a class of source
-is collected end-to-end): category, transport, destination, and what is
-required on the source platform and network path before onboarding.
+## Taxonomies
 
-## Health Checks
+- **Onboard taxonomy** — the LATCH TAX07 taxonomy as a browsable, searchable
+  tree. Search filters the tree to matching records and their ancestors;
+  selecting a record shows its breadcrumb path, definition and fields. The
+  tree is keyboard-operable (Tab to reach it, arrow keys to move,
+  Enter/Space to expand or select).
+- **Splunk object taxonomy** — Splunk's own knowledge objects, as a tree
+  explorer, a table and their relationships.
 
-The catalogue of health-check test definitions used to validate that an
-onboarded source is collecting correctly (pass criteria, failure action,
-automation, frequency, thresholds), filterable by input type, category, and
-priority. Some tests include a linked SPL library reference. This is
-derived directly from the taxonomy's health-test definitions, so it always
-matches the Taxonomy Explorer.
+## Coverage & metrics
 
-## Glossary
+- **Input coverage** — per vendor (Microsoft cloud, Amazon AWS, Zscaler,
+  Fortinet): the add-ons and their inputs (select one for its details and
+  documented fields), the field schemas, required permissions, CIM coverage
+  and, for Microsoft, how each Azure resource is best collected.
+- **SOC metrics** — the SOC metrics catalogue, as a table and a pivot
+  explorer.
 
-Definitions for the framework terms used across the other pages (logging
-pattern, collection topology, cyber value density, assessment gates, and so
-on), searchable and filterable by category.
+## Splunk reference
+
+**Configuration files** (each `.conf` file's reference, a search over every
+documented setting, where each file lives, a `.conf` checker and an
+effective-configuration explainer), **Data pipeline**, **Splunk ports &
+flows**, **Component ports matrix**, **Roles & capabilities**, **REST API**
+(with a request builder), **CLI commands** and **Time zones**.
+
+## Framework & methods
+
+**Reference articles** (101 articles, each with an on-this-page menu),
+**Monitoring effectiveness framework**, **Framework overview**,
+**Assessment methodologies**, **Log assessment lifecycle**, **Concepts &
+definitions**, **Naming convention**, **Standards & references**, **Prompt
+library** and **CISA logging questions**.
 
 ## About
 
-App version, Splunk version/build, a note on where the data comes from, and
-the list of features from the original standalone tool that are not yet
-ported into this app (see `RELEASE_NOTES.md`).
+App version, Splunk version and build, where the data comes from, and the
+interactive extras from the upstream tool not yet ported (see
+`RELEASE_NOTES.md`).
 
 ## Tips
 
-- Every page's URL (the part after `#` in the browser address bar) is a
-  direct deep link to that page — bookmarking or sharing it will take you
-  straight back.
-- The browser back/forward buttons move between pages you've visited, the
-  same as any other web app.
+- Every page's address (the part after `#`) is a direct link to it. Many
+  pages keep their current tab or item in the address too, so a bookmark or
+  shared link reopens the same view.
+- The browser back and forward buttons move between pages you've visited.
+- Most reference tables offer **Export CSV** for the rows currently shown,
+  and charts offer **Show data table** for their values as text.

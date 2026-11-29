@@ -22,11 +22,29 @@ itself failed to load — see the blank-page steps above.
 
 ## Blank page only after an upgrade, but fresh install works
 
-Almost always a browser cache issue: the *view* (`data/ui/views/latch_app.xml`,
-resolved via Splunk Web's own `pages/splunk_ui_app.html` template) can be
-cached more aggressively by some browsers than the JS it references.
-Hard-refresh, or ask affected users to clear their Splunk Web browser cache
-once after an upgrade.
+Almost always a cache issue. Splunk Web serves app scripts with long-lived
+cache headers, and the browser can also cache the *view*
+(`data/ui/views/latch_app.xml`, resolved via Splunk Web's own
+`pages/splunk_ui_app.html` template) more aggressively than the JS it
+references, so after an upgrade a page can load an old bundle that asks for
+chunks the new version no longer has.
+
+1. As an admin, open `https://<your-splunk-web>/en-US/_bump` and select
+   **Bump version**. This changes the URLs of every app's static assets, so
+   browsers fetch the new ones. (Restarting Splunk Web has the same effect.)
+2. Hard-refresh the app page, or ask affected users to clear their Splunk
+   Web browser cache once.
+
+On Splunk Cloud Platform, app installs and upgrades handle this for you; if
+a page is still blank, contact Splunk Cloud support to bump static assets.
+
+## The S3 calculator forgot my inputs or saved scenarios
+
+The calculator keeps them in the browser's `localStorage` (see
+`PRIVACY.md`), so they don't follow you to another browser or computer, and
+they are lost when the browser's site data for Splunk Web is cleared or
+when you browse privately. Use **Export full assessment (JSON)** to keep a
+copy you can **Import** anywhere.
 
 ## Expired Splunk session
 

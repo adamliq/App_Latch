@@ -1,71 +1,88 @@
-import React from 'react';
-import Heading from '@splunk/react-ui/Heading';
-import P from '@splunk/react-ui/Paragraph';
-import CardLayout from '@splunk/react-ui/CardLayout';
-import Card from '@splunk/react-ui/Card';
-import { username } from '@splunk/splunk-utils/config';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import styled from 'styled-components';
+import { mixins, variables } from '@splunk/themes';
 
 import { taxonomyNodes } from '../services/taxonomyService';
 import { sourceCatalogue } from '../services/sourceCatalogueService';
 import { loggingPatterns } from '../services/loggingPatternService';
 import { healthCheckRows } from '../services/healthCheckService';
-import { APP_DESCRIPTION } from '../appInfo';
+import { APP_VERSION } from '../appInfo';
+import StaticContentPage from './StaticContentPage';
+import { mutedText } from '../theme';
 
-interface HomeCard {
-    to: string;
-    title: string;
-    description: string;
-    stat: string;
+const Glance = styled.div`
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: ${variables.spacingMedium};
+    margin-bottom: ${variables.spacingLarge};
+`;
+
+const Tile = styled(Link)`
+    display: block;
+    border: 1px solid ${variables.borderColor};
+    border-radius: ${variables.borderRadius};
+    padding: ${variables.spacingMedium};
+    color: inherit;
+    text-decoration: none;
+
+    b {
+        display: block;
+        ${mixins.typography('title3')};
+    }
+    span {
+        ${mixins.typography('body')};
+        color: ${mutedText};
+    }
+    &:hover {
+        border-color: ${variables.borderColorStrong};
+        background: ${variables.backgroundColorHover};
+    }
+    &:focus-visible {
+        outline: 2px solid ${variables.focusColor};
+        outline-offset: 2px;
+    }
+`;
+
+/** "LATCH at a glance": counts of what the app holds, each linking to its page. */
+function AtAGlance(): React.JSX.Element {
+    const [articles, setArticles] = useState(0);
+    useEffect(() => {
+        let active = true;
+        // The article index is large; it loads on its own rather than with the home page.
+        import('../data/generated/content/articles-index.json').then((index) => {
+            if (active) setArticles(index.default.length);
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
+    const tiles: Array<[number, string, string]> = [
+        [taxonomyNodes.filter((n) => n.nodeType === 'taxonomy').length, 'taxonomy terms', '/taxonomy'],
+        [healthCheckRows.length, 'health-check templates', '/health'],
+        [loggingPatterns.length, 'logging patterns', '/patterns'],
+        [sourceCatalogue.length, 'data sources in the catalogue', '/catalogue'],
+        [articles, 'reference articles', '/reference'],
+    ];
+    return (
+        <Glance role="list" aria-label="LATCH at a glance">
+            {tiles
+                .filter(([count]) => count > 0)
+                .map(([count, label, to]) => (
+                    <div role="listitem" key={label}>
+                        <Tile to={to}>
+                            <b>{count.toLocaleString()}</b>
+                            <span>{label}</span>
+                        </Tile>
+                    </div>
+                ))}
+        </Glance>
+    );
 }
 
-const cards: HomeCard[] = [
-    {
-        to: '#/taxonomy',
-        title: 'Taxonomy Explorer',
-        description: 'Browse the LATCH TAX07 taxonomy tree and inspect any domain, group or instance record.',
-        stat: `${taxonomyNodes.length.toLocaleString()} records`,
-    },
-    {
-        to: '#/catalogue',
-        title: 'Source Catalogue',
-        description: 'Look up expected events, use cases, priority and coverage state for each SIEM data source.',
-        stat: `${sourceCatalogue.length} sources`,
-    },
-    {
-        to: '#/patterns',
-        title: 'Logging Patterns',
-        description: 'Reference the approved collection topologies, transports and prerequisites for onboarding a source.',
-        stat: `${loggingPatterns.length} patterns`,
-    },
-    {
-        to: '#/health',
-        title: 'Health Checks',
-        description: 'Review the health-check test catalogue used to validate onboarded data sources.',
-        stat: `${healthCheckRows.length} tests`,
-    },
-];
-
+/** Home: upstream's own introduction, coverage cards, "Start here" path and quick actions. */
 function HomePage(): React.JSX.Element {
-    return (
-        <div>
-            <Heading level={2}>SIEM onboarding and assurance reference</Heading>
-            <P>{APP_DESCRIPTION}</P>
-            {username && <P>Signed in as {username}.</P>}
-            <CardLayout gutterSize={16} cardMinWidth={260} wrapCards>
-                {cards.map((card) => (
-                    <Card key={card.to} to={card.to}>
-                        <Card.Header>
-                            <Heading level={3}>{card.title}</Heading>
-                        </Card.Header>
-                        <Card.Body>
-                            <P>{card.description}</P>
-                            <P>{card.stat}</P>
-                        </Card.Body>
-                    </Card>
-                ))}
-            </CardLayout>
-        </div>
-    );
+    return <StaticContentPage pageKey="info" slots={{ infoVersion: APP_VERSION, infoGlance: <AtAGlance /> }} />;
 }
 
 export default HomePage;

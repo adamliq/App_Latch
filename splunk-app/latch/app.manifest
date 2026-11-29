@@ -5,7 +5,7 @@
         "id": {
             "group": null,
             "name": "latch",
-            "version": "1.1.0"
+            "version": "1.2.0"
         },
         "author": [
             {
@@ -15,7 +15,7 @@
             }
         ],
         "releaseDate": null,
-        "description": "Browse the LATCH SIEM onboarding taxonomy, source catalogue, logging patterns and health checks.",
+        "description": "Assess, design and assure SIEM data source onboarding: the LATCH taxonomy, onboarding calculators, logging patterns, health checks and Splunk reference material.",
         "classification": {
             "intendedAudience": "SOC analysts, security engineers, and Splunk onboarding administrators",
             "categories": [
