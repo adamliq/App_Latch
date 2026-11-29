@@ -46,6 +46,7 @@ import {
 import type { S3cField, S3cResults, S3cScenario, S3cState, S3cTone } from '../services/s3Calculator';
 import type { RichNode } from '../types/richContent';
 import { downloadFile, toCsv } from '../utils/csv';
+import { readStorage, writeStorage } from '../utils/storage';
 
 const STATE_KEY = 'latch.s3calc.state.v1';
 const SCENARIOS_KEY = 'latch.s3calc.scenarios.v1';
@@ -56,24 +57,6 @@ interface SavedScenario {
     id: string;
     name: string;
     state: unknown;
-}
-
-/** Browser-local persistence; storage that is full, disabled or corrupt is ignored. */
-function readStorage<T>(key: string, fallback: T): T {
-    try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? (JSON.parse(raw) as T) : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function writeStorage(key: string, value: unknown): void {
-    try {
-        window.localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Nothing to do: the calculator still works, it just won't remember.
-    }
 }
 
 /* ---------- the page content, split into its sections ---------- */

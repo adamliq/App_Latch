@@ -14,9 +14,11 @@ import styled from 'styled-components';
 import { variables } from '@splunk/themes';
 
 import { loggingPatterns, loggingPatternCategories, loggingPatternDestinations } from '../services/loggingPatternService';
+import { LOGGING_PATTERN_COLUMNS } from '../types/loggingPattern';
 import type { LoggingPatternRecord } from '../types/loggingPattern';
 import { renderDefinitionRows } from '../components/DefinitionRows';
 import { useLinkParam } from '../routing/useLinkParam';
+import { downloadFile, toCsv } from '../utils/csv';
 
 const Toolbar = styled.div`
     display: flex;
@@ -27,7 +29,21 @@ const Toolbar = styled.div`
     > * {
         min-width: 220px;
     }
+    > button {
+        min-width: 0;
+    }
 `;
+
+/** The visible (filtered) patterns, every column, as CSV (upstream exportVisibleLoggingPatterns). */
+function exportVisible(rows: LoggingPatternRecord[]): void {
+    downloadFile(
+        'splunk-logging-patterns-visible.csv',
+        toCsv(
+            LOGGING_PATTERN_COLUMNS,
+            rows.map((row) => LOGGING_PATTERN_COLUMNS.map((column) => row[column]))
+        )
+    );
+}
 
 function LoggingPatternsPage(): React.JSX.Element {
     const linkedQuery = useLinkParam('q');
@@ -91,6 +107,7 @@ function LoggingPatternsPage(): React.JSX.Element {
                         ))}
                     </Select>
                 </ControlGroup>
+                <Button appearance="secondary" label="Export CSV" onClick={() => exportVisible(filtered)} disabled={filtered.length === 0} />
             </Toolbar>
             {filtered.length === 0 ? (
                 <Message type="info">

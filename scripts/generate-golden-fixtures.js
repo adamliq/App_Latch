@@ -7,6 +7,7 @@
  *
  * Run after refreshing the upstream HTML; commit the regenerated fixtures.
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const upstream = require('./lib/upstream');
@@ -881,6 +882,164 @@ function s3Calculator() {
 }
 
 /** Search across all pages: upstream's edit distance and typo-tolerant word matching. */
+/**
+ * The advisor's implementation checklist and final-pattern reports. Upstream
+ * stamps them with the current time and reads answer labels from its form:
+ * a fixed clock and a stand-in for the form make the output reproducible.
+ */
+/** JSON with object keys sorted, so equal values always serialize the same. */
+function canonicalJson(value) {
+    if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+    if (value && typeof value === 'object') {
+        return `{${Object.keys(value)
+            .filter((key) => value[key] !== undefined)
+            .sort()
+            .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
+            .join(',')}}`;
+    }
+    return JSON.stringify(value);
+}
+
+const digest = (value) => crypto.createHash('sha256').update(canonicalJson(value)).digest('hex');
+
+function advisorReports() {
+    const advisorData = JSON.parse(
+        fs.readFileSync(path.join(__dirname, '..', 'packages', 'latch', 'src', 'data', 'generated', 'advisor.json'), 'utf8')
+    );
+    const GENERATED_AT = '2026-03-04T05:06:07.000Z';
+    const GENERATED_LOCAL = 'Wednesday 4 March 2026, 05:06';
+    class FixedDate extends Date {
+        constructor(...args) {
+            super(...(args.length ? args : [GENERATED_AT]));
+        }
+
+        toLocaleString() {
+            return GENERATED_LOCAL;
+        }
+    }
+    const labels = {};
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'loggingPatternCatalogue',
+            'baseSourceLabels',
+            'scoreLoggingPatterns',
+            'confidenceFor',
+            'findCompanionPattern',
+            'findProcessingOverlay',
+            'resultWarning',
+            'advisorQuestionFields',
+            'checklistItemsForPattern',
+            'checklistProgress',
+            'checklistMarkdown',
+            'checklistCsv',
+            'buildAdvisorAssessment',
+            'advisorFinalPatternMarkdown',
+            'advisorFinalPatternCsv',
+            'advisorFinalPatternHtml',
+        ]),
+        { Date: FixedDate, formLabels: labels },
+        // The form's selected option labels, set per scenario below.
+        'selectedOptionLabel = (id) => formLabels[id] || "";'
+    );
+
+    // Every pattern's checklist, with every third item ticked.
+    const checklists = fns.loggingPatternCatalogue.map((pattern) => {
+        const groups = fns.checklistItemsForPattern(pattern);
+        const state = {};
+        groups.flatMap((g) => g.items).forEach((item, i) => {
+            if (i % 3 === 0) state[item.key] = true;
+        });
+        return { id: pattern.id, groups, state };
+    });
+    // The formatted checklist for a few (formatting doesn't depend on the pattern).
+    checklists.slice(0, 4).forEach((checklist) => {
+        const pattern = fns.loggingPatternCatalogue.find((p) => p.id === checklist.id);
+        const progress = fns.checklistProgress(checklist.groups, checklist.state);
+        Object.assign(checklist, {
+            progress,
+            markdown: fns.checklistMarkdown(pattern, checklist.groups, checklist.state, progress),
+            csv: fns.checklistCsv(pattern, checklist.groups, checklist.state),
+        });
+    });
+
+    // Final-pattern assessments, as renderAdvisorResult builds them.
+    const keys = Object.fromEntries(fns.advisorQuestionFields.map(([key, , id]) => [id, key]));
+    const options = Object.fromEntries(advisorData.questions.map((q) => [keys[q.id], q.options]));
+    const defaults = Object.fromEntries(Object.entries(options).map(([k, list]) => [k, list[0].value]));
+    const assessmentFor = (answers) => {
+        fns.advisorQuestionFields.forEach(([key, , id]) => {
+            labels[id] = options[key].find((o) => o.value === answers[key]).label;
+        });
+        const scored = fns.scoreLoggingPatterns(answers);
+        const primary = scored[0];
+        const companion = fns.findCompanionPattern(answers, primary.pattern);
+        const overlay = fns.findProcessingOverlay(answers, primary.pattern);
+        const warning = fns.resultWarning(answers, primary.pattern);
+        const reasons = primary.reasons.length
+            ? [...new Set(primary.reasons)].slice(0, 6)
+            : ['This is the closest governed match across source interface, destination, runtime, collection tier and network constraints.'];
+        const alternatives = scored.filter((item) => item.pattern.id !== primary.pattern.id).slice(0, 3);
+        const flow =
+            primary.pattern.base === 'LP-014' && companion
+                ? [fns.baseSourceLabels[companion.base] || 'Source platform', 'Approved Heavy Forwarder intermediary', primary.pattern.destination]
+                : primary.pattern.flow;
+        return fns.buildAdvisorAssessment(answers, primary, fns.confidenceFor(scored), reasons, alternatives, flow, companion, overlay, warning);
+    };
+    const candidates = [];
+    options.destination.forEach((d) => options.source.forEach((s) => candidates.push({ ...defaults, destination: d.value, source: s.value })));
+    const random = seededRandom(97531);
+    for (let i = 0; i < 200; i += 1) {
+        candidates.push(Object.fromEntries(Object.entries(options).map(([k, list]) => [k, list[Math.floor(random() * list.length)].value])));
+    }
+    // One scenario per distinct outcome (pattern, pairing, overlay, design note)...
+    const seen = new Set();
+    const scenarios = [];
+    candidates.forEach((answers) => {
+        const assessment = upstream.toPlain(assessmentFor(answers));
+        const r = assessment.finalPattern;
+        const outcome = [r.id, r.companionPattern?.id, r.processingOverlay?.id, r.designNote].join('|');
+        if (seen.has(outcome)) return;
+        seen.add(outcome);
+        scenarios.push({ answers, assessment, digest: digest(assessment) });
+    });
+    // ...and the formatted reports for a few that between them use every section.
+    const traits = (r) => [
+        r.companionPattern && 'companion',
+        r.processingOverlay && 'overlay',
+        r.designNote && 'note',
+        r.radarProfile ? 'radar' : 'noRadar',
+        r.flowSchema ? 'flows' : 'noFlows',
+        r.configFootprint ? 'footprint' : 'noFootprint',
+        r.securityZoneControls && 'zone',
+        r.implementationRequirements.length ? 'requirements' : 'noRequirements',
+        r.transportDeliveryPattern && 'delivery',
+        r.latencyTier ? 'latency' : 'noLatency',
+    ];
+    const covered = new Set();
+    scenarios.forEach((scenario) => {
+        const fresh = traits(scenario.assessment.finalPattern).filter((t) => t && !covered.has(t));
+        if (!fresh.length) return;
+        fresh.forEach((t) => covered.add(t));
+        assessmentFor(scenario.answers);
+        Object.assign(scenario, {
+            markdown: fns.advisorFinalPatternMarkdown(scenario.assessment),
+            csv: fns.advisorFinalPatternCsv(scenario.assessment),
+            html: fns.advisorFinalPatternHtml(scenario.assessment),
+        });
+    });
+    console.log(`advisor reports: ${checklists.length} checklists, ${scenarios.length} assessments, ${scenarios.filter((s) => s.html).length} formatted (${[...covered].join(', ')})`);
+    write('upstream-advisor-reports', {
+        generatedAt: GENERATED_AT,
+        generatedLocal: GENERATED_LOCAL,
+        questionFields: fns.advisorQuestionFields,
+        checklists,
+        // Every outcome is checked by digest; the formatted ones also in full.
+        scenarios: scenarios.map(({ answers, assessment, digest: hash, ...formatted }) =>
+            formatted.html ? { answers, digest: hash, assessment, ...formatted } : { answers, digest: hash }
+        ),
+    });
+}
+
 function globalSearchMatching() {
     const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
     const random = seededRandom(0x65);
@@ -923,3 +1082,4 @@ patternAdvisor();
 assessmentCalculators();
 s3Calculator();
 globalSearchMatching();
+advisorReports();

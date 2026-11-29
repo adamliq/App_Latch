@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import Button from '@splunk/react-ui/Button';
 import CollapsiblePanel from '@splunk/react-ui/CollapsiblePanel';
@@ -8,6 +8,7 @@ import Heading from '@splunk/react-ui/Heading';
 import Message from '@splunk/react-ui/Message';
 import P from '@splunk/react-ui/Paragraph';
 import Select from '@splunk/react-ui/Select';
+import Switch from '@splunk/react-ui/Switch';
 import Table from '@splunk/react-ui/Table';
 import { mixins, variables } from '@splunk/themes';
 
@@ -37,9 +38,23 @@ import {
     recommend,
 } from '../services/advisorService';
 import type { AdvisorAnswers, AdvisorPattern, AdvisorRecommendation } from '../services/advisorService';
+import {
+    FINAL_EXPORT_FORMATS,
+    buildAdvisorAssessment,
+    checklistCsv,
+    checklistFileStem,
+    checklistItemsForPattern,
+    checklistMarkdown,
+    checklistProgress,
+    checklistStorageKey,
+    finalPatternExport,
+} from '../services/advisorReport';
+import type { ChecklistState, FinalExportFormat } from '../services/advisorReport';
 import { loggingPatterns } from '../services/loggingPatternService';
 import { flowsForPattern } from '../services/portsMatrixService';
 import { mutedText } from '../theme';
+import { downloadFile } from '../utils/csv';
+import { useStoredState } from '../utils/storage';
 
 const Layout = styled.div`
     display: grid;
@@ -140,7 +155,136 @@ const SectionLabel = styled.span`
     letter-spacing: 0.04em;
 `;
 
+const Phase = styled.div`
+    margin-bottom: ${variables.spacingSmall};
+
+    [data-done='true'] {
+        color: ${mutedText};
+        text-decoration: line-through;
+    }
+`;
+
+const ExportPanel = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    gap: ${variables.spacingSmall};
+    align-items: center;
+    margin-top: ${variables.spacingMedium};
+    padding: ${variables.spacingMedium};
+    border: 1px solid ${variables.borderColorWeak};
+    border-radius: ${variables.borderRadius};
+    background: ${variables.backgroundColorSection};
+
+    > div:first-child {
+        flex: 1 1 260px;
+    }
+`;
+
 const s = (value: unknown) => (typeof value === 'string' ? value : '');
+
+/**
+ * The recommended pattern's implementation steps by phase, ticked off as
+ * they're done (kept per pattern in this browser), with export as a
+ * Markdown checklist or CSV.
+ */
+function AdvisorChecklist({ pattern }: { pattern: AdvisorPattern }): React.JSX.Element | null {
+    const groups = useMemo(() => checklistItemsForPattern(pattern), [pattern]);
+    const [state, setState] = useStoredState<ChecklistState>(checklistStorageKey(pattern.id), {});
+    const [format, setFormat] = useState<'markdown' | 'csv'>('markdown');
+    const [message, setMessage] = useState('');
+    if (!groups.length) return null;
+    const progress = checklistProgress(groups, state);
+    const exportChecklist = () => {
+        const stem = checklistFileStem(pattern.id);
+        if (format === 'csv') {
+            downloadFile(`${stem}.csv`, checklistCsv(groups, state));
+            setMessage(`Exported ${stem}.csv.`);
+        } else {
+            downloadFile(`${stem}.md`, checklistMarkdown(pattern, groups, state, new Date().toLocaleString()), 'text/markdown;charset=utf-8');
+            setMessage(`Exported ${stem}.md.`);
+        }
+    };
+    return (
+        <section aria-labelledby="advisorChecklistTitle">
+            <TitleRow>
+                <Heading level={5} id="advisorChecklistTitle">
+                    Implementation checklist
+                </Heading>
+                <Muted>
+                    {progress.done} of {progress.total} · {progress.pct}% complete
+                </Muted>
+            </TitleRow>
+            <Track
+                role="progressbar"
+                aria-label="Implementation checklist progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress.pct}
+                aria-valuetext={`${progress.done} of ${progress.total} items complete`}
+            >
+                <div style={{ width: `${progress.pct}%` }} />
+            </Track>
+            {groups.map((group) => (
+                <Phase key={group.name} role="group" aria-labelledby={`checklist-${group.items[0].key}`}>
+                    <SectionLabel id={`checklist-${group.items[0].key}`}>{group.name}</SectionLabel>
+                    {group.items.map((item) => (
+                        <Switch
+                            key={item.key}
+                            appearance="checkbox"
+                            value={item.key}
+                            selected={Boolean(state[item.key])}
+                            onClick={() => setState((current) => ({ ...current, [item.key]: !current[item.key] }))}
+                        >
+                            <span data-done={Boolean(state[item.key])}>{item.text}</span>
+                        </Switch>
+                    ))}
+                </Phase>
+            ))}
+            <Actions>
+                <Select value={format} onChange={(_e, data) => setFormat(data.value === 'csv' ? 'csv' : 'markdown')} aria-label="Checklist export format">
+                    <Select.Option label="Markdown checklist" value="markdown" />
+                    <Select.Option label="CSV field list" value="csv" />
+                </Select>
+                <Button appearance="secondary" label="Export checklist" onClick={exportChecklist} />
+                <Muted role="status">{message}</Muted>
+            </Actions>
+        </section>
+    );
+}
+
+/** Export the suggested final pattern (upstream's "Export final result"). */
+function FinalPatternExport({ answers, rec }: { answers: AdvisorAnswers; rec: AdvisorRecommendation }): React.JSX.Element {
+    const [format, setFormat] = useState<FinalExportFormat>('markdown');
+    const [message, setMessage] = useState('');
+    const exportResult = () => {
+        const file = finalPatternExport(buildAdvisorAssessment(answers, rec, new Date().toISOString()), format);
+        downloadFile(file.fileName, file.content, file.mimeType);
+        setMessage(`Exported ${file.fileName}.`);
+    };
+    return (
+        <ExportPanel role="group" aria-labelledby="advisorExportTitle">
+            <div>
+                <strong id="advisorExportTitle">Export suggested final pattern</strong>
+                <br />
+                <Muted>
+                    Includes the answered questions, final pattern, architecture flow, rationale, implementation controls, network
+                    flow schema, overlays and alternatives.
+                </Muted>
+            </div>
+            <Select
+                value={format}
+                onChange={(_e, data) => setFormat((FINAL_EXPORT_FORMATS.find((f) => f.value === data.value) ?? FINAL_EXPORT_FORMATS[0]).value)}
+                aria-label="Final pattern export format"
+            >
+                {FINAL_EXPORT_FORMATS.map((f) => (
+                    <Select.Option key={f.value} label={f.label} value={f.value} />
+                ))}
+            </Select>
+            <Button appearance="primary" label="Export final result" onClick={exportResult} />
+            <Muted role="status">{message}</Muted>
+        </ExportPanel>
+    );
+}
 
 function patternTaxonomyLink(pattern: AdvisorPattern, label: string): React.ReactNode {
     return pattern.nodeCode ? <InternalLink to={`/taxonomy?code=${encodeURIComponent(pattern.nodeCode)}`}>{label}</InternalLink> : label;
@@ -259,7 +403,7 @@ function summaryText(rec: AdvisorRecommendation): string {
     return lines.join('\n');
 }
 
-function Recommendation({ rec }: { rec: AdvisorRecommendation }): React.JSX.Element {
+function Recommendation({ answers, rec }: { answers: AdvisorAnswers; rec: AdvisorRecommendation }): React.JSX.Element {
     const p = rec.primary.pattern;
     const requirement = loggingPatterns.find((row) => row['Pattern ID'] === p.id);
     const prerequisites = requirement
@@ -369,7 +513,7 @@ function Recommendation({ rec }: { rec: AdvisorRecommendation }): React.JSX.Elem
                 <SectionLabel>Delivery guarantees &amp; operational risk</SectionLabel>
                 <DeliveryGuarantees pattern={p} />
             </CollapsiblePanel>
-            <CollapsiblePanel title="Implementation" description="prerequisites, requirements & flow schema" defaultOpen={false} headingLevel={4}>
+            <CollapsiblePanel title="Implementation" description="prerequisites, checklist & flow schema" defaultOpen={false} headingLevel={4}>
                 {prerequisites.length > 0 && (
                     <>
                         <SectionLabel>Technical prerequisites</SectionLabel>
@@ -386,6 +530,7 @@ function Recommendation({ rec }: { rec: AdvisorRecommendation }): React.JSX.Elem
                         </DefinitionList>
                     </>
                 )}
+                <AdvisorChecklist key={p.id} pattern={p} />
                 {flows.length > 0 && (
                     <>
                         <SectionLabel>Flow schema rows for {p.id}</SectionLabel>
@@ -439,6 +584,7 @@ function Recommendation({ rec }: { rec: AdvisorRecommendation }): React.JSX.Elem
                 {patternTaxonomyLink(p, `View ${p.id} in the taxonomy`)}
                 <CopyButton text={summaryText(rec)} label="Copy recommendation" />
             </Actions>
+            <FinalPatternExport answers={answers} rec={rec} />
         </Card>
     );
 }
@@ -469,7 +615,9 @@ const patternOptions = [...advisorCatalogue].sort((a, b) => a.id.localeCompare(b
  */
 function PatternAdvisorPage(): React.JSX.Element {
     const [answers, setAnswers] = useState<AdvisorAnswers>(DEFAULT_ANSWERS);
-    const [result, setResult] = useState<AdvisorRecommendation | null>(null);
+    // The answers the shown recommendation was made from (the form may have changed since).
+    const [submitted, setSubmitted] = useState<AdvisorAnswers | null>(null);
+    const result = useMemo(() => (submitted ? recommend(submitted) : null), [submitted]);
     const [compareIds, setCompareIds] = useState<string[]>(['', '', '']);
     const [compared, setCompared] = useState<string[]>([]);
     const resultRef = useRef<HTMLDivElement>(null);
@@ -496,7 +644,7 @@ function PatternAdvisorPage(): React.JSX.Element {
                     <form
                         onSubmit={(event) => {
                             event.preventDefault();
-                            setResult(recommend(answers));
+                            setSubmitted({ ...answers });
                         }}
                     >
                         <Questions>
@@ -520,15 +668,15 @@ function PatternAdvisorPage(): React.JSX.Element {
                                 label="Reset"
                                 onClick={() => {
                                     setAnswers(DEFAULT_ANSWERS);
-                                    setResult(null);
+                                    setSubmitted(null);
                                 }}
                             />
                         </Actions>
                     </form>
                 </Card>
                 <div ref={resultRef} tabIndex={-1}>
-                    {result ? (
-                        <Recommendation rec={result} />
+                    {submitted && result ? (
+                        <Recommendation answers={submitted} rec={result} />
                     ) : (
                         <Card>
                             <strong>Ready to assess</strong>
