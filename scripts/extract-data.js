@@ -200,6 +200,86 @@ function extractS3Calculator() {
     };
 }
 
+/**
+ * The ports matrix grid (upstream's static #portsMatrixTable): the components
+ * in row/column order (the matrix is square) with their group, and each
+ * populated cell's flow type and text lines; plus the wording of the legends
+ * and the custom-port panel, and the TLS defaults overlay's data.
+ */
+function extractPortsGrid() {
+    const table = upstream.getElementById('portsMatrixTable');
+    const headers = upstream.findAll(upstream.findFirst(table, (n) => n.tagName === 'thead'), (n) => n.tagName === 'th').slice(1);
+    const groups = [];
+    const components = headers.map((th) => {
+        const group = upstream.attr(th, 'data-component-group');
+        if (!groups.includes(group)) groups.push(group);
+        return { name: clean(upstream.textContent(th)), group: groups.indexOf(group) };
+    });
+    components.forEach((c, i) => {
+        if (i && c.group < components[i - 1].group) throw new Error(`ports grid: groups are not contiguous at "${c.name}"`);
+    });
+    const flowTitles = {};
+    const cells = [];
+    const rows = upstream.findAll(upstream.findFirst(table, (n) => n.tagName === 'tbody'), (n) => n.tagName === 'tr');
+    rows.forEach((tr, src) => {
+        const [rowHeader, ...tds] = childElements(tr);
+        if (clean(upstream.textContent(rowHeader)) !== components[src].name) throw new Error(`ports grid: row ${src} is not "${components[src].name}"`);
+        tds.forEach((td, dst) => {
+            const badges = upstream.findAll(td, (n) => n.tagName && upstream.hasClass(n, 'flow-badge'));
+            if (!badges.length) {
+                if (clean(upstream.textContent(td)) !== '\u2014') throw new Error(`ports grid: unexpected empty cell text at ${src},${dst}`);
+                return;
+            }
+            if (badges.length > 1) throw new Error(`ports grid: more than one flow badge at ${src},${dst}`);
+            const [badge] = badges;
+            const type = clean(upstream.textContent(badge));
+            flowTitles[type] = upstream.attr(badge, 'title');
+            // The text after the badge, one entry per <br>-separated line.
+            const lines = [''];
+            td.childNodes.forEach((child) => {
+                if (child === badge) return;
+                if (child.tagName === 'br') lines.push('');
+                else if (child.tagName) throw new Error(`ports grid: unexpected <${child.tagName}> at ${src},${dst}`);
+                else lines[lines.length - 1] += child.value;
+            });
+            cells.push([src, dst, type, lines.map(clean)]);
+        });
+    });
+
+    // Flow-type legend: each badge followed by its name.
+    const view = upstream.getElementById('portsMatrixGridView');
+    const legends = upstream.findAll(view, (n) => n.tagName && upstream.hasClass(n, 'ports-matrix-legend'));
+    const typeLegend = legends.find((n) => !upstream.attr(n, 'id'));
+    const flowTypes = [];
+    typeLegend.childNodes.forEach((child, i) => {
+        if (child.tagName && upstream.hasClass(child, 'flow-badge')) {
+            const type = clean(upstream.textContent(child));
+            flowTypes.push({ type, label: clean(typeLegend.childNodes[i + 1].value), title: flowTitles[type] || '' });
+        }
+    });
+    // TLS legend: each status badge followed by what it means, then a note on the sources.
+    const tlsLegendNode = upstream.getElementById('portsMatrixTLSLegend');
+    const tlsLegend = { items: [], note: '' };
+    tlsLegendNode.childNodes.forEach((child, i) => {
+        if (!child.tagName) return;
+        const status = (upstream.attr(child, 'class') || '').split(/\s+/).find((c) => c.startsWith('tls-') && c !== 'tls-badge');
+        if (status) tlsLegend.items.push({ status: status.slice('tls-'.length), description: clean(tlsLegendNode.childNodes[i + 1].value) });
+        else if (child.tagName === 'span') tlsLegend.note = clean(upstream.textContent(child));
+    });
+    const panel = upstream.getElementById('portsOverridePanel');
+    const tls = upstream.evaluateBindings(upstream.dependencyClosure(['portsMatrixTLSDefaults', 'TLS_STATUS_META']));
+    return {
+        groups,
+        components,
+        cells,
+        flowTypes,
+        tlsLegend,
+        tlsDefaults: tls.portsMatrixTLSDefaults,
+        tlsStatus: tls.TLS_STATUS_META,
+        overrideIntro: clean(upstream.textContent(upstream.findFirst(panel, (n) => n.tagName === 'p'))),
+    };
+}
+
 function main() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -301,6 +381,7 @@ function main() {
             'portsMatrixTopologyEdges',
         ])
     );
+    const grid = extractPortsGrid();
     writeJson('ports-matrix.json', {
         flows: ports.portsMatrixFlowSchema,
         columns: ports.PORTS_FLOW_SCHEMA_COLUMNS,
@@ -308,8 +389,11 @@ function main() {
         topologyLabels: ports.portsMatrixTopologyLabels,
         topologyNotes: ports.portsMatrixTopologyNotes,
         topologyEdges: ports.portsMatrixTopologyEdges,
+        grid,
     });
-    console.log(`ports-matrix.json: ${ports.portsMatrixFlowSchema.length} flows`);
+    console.log(
+        `ports-matrix.json: ${ports.portsMatrixFlowSchema.length} flows; grid of ${grid.components.length} components, ${grid.cells.length} cells, ${grid.tlsDefaults.length} TLS groups`
+    );
 
     // Log assessment lifecycle: layers, assessment domains, outputs, steps and
     // their cross-references. Icons are HTML entities upstream; decode them. The

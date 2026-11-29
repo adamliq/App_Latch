@@ -1040,6 +1040,227 @@ function advisorReports() {
     });
 }
 
+/** Rows of a CSV document (RFC 4180 quoting). */
+function parseCsv(text) {
+    const rows = [[]];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+        const c = text[i];
+        if (quoted) {
+            if (c === '"' && text[i + 1] === '"') {
+                field += '"';
+                i += 1;
+            } else if (c === '"') quoted = false;
+            else field += c;
+        } else if (c === '"') quoted = true;
+        else if (c === ',') {
+            rows[rows.length - 1].push(field);
+            field = '';
+        } else if (c === '\r' && text[i + 1] === '\n') {
+            rows[rows.length - 1].push(field);
+            field = '';
+            rows.push([]);
+            i += 1;
+        } else field += c;
+    }
+    rows[rows.length - 1].push(field);
+    return rows;
+}
+
+/**
+ * The ports matrix grid, by running upstream's own grid code (filters, TLS
+ * overlay, custom ports and both exports) in jsdom on upstream's markup for
+ * the grid and the custom-port panel, and recording what it shows.
+ */
+function portsMatrixGrid() {
+    // eslint-disable-next-line global-require
+    const { JSDOM, VirtualConsole } = require('jsdom');
+    // eslint-disable-next-line global-require
+    const parse5 = require('parse5');
+    const markup = ['portsOverridePanel', 'portsMatrixGridView'].map((id) => parse5.serializeOuter(upstream.getElementById(id))).join('');
+    // Quiet: jsdom reports the download links' navigation as "not implemented".
+    const dom = new JSDOM(`<!DOCTYPE html><body>${markup}</body>`, { virtualConsole: new VirtualConsole() });
+    const { window } = dom;
+    const { document } = window;
+    const downloads = [];
+    const blobs = new Map();
+    class FakeBlob {
+        constructor(parts) {
+            this.text = parts.join('');
+        }
+    }
+    window.HTMLAnchorElement.prototype.click = function click() {
+        downloads.push({ fileName: this.download, content: blobs.get(this.getAttribute('href')).text });
+    };
+    const store = { value: '{}' };
+    const fns = upstream.evaluateBindings(
+        upstream.dependencyClosure([
+            'initPortsMatrixPatternHighlighter',
+            'initPortsOverridePanel',
+            'applyPortsMatrixHash',
+            'loadPortOverrides',
+            'loggingPatternTableData',
+            'portsMatrixPatternEdges',
+            'portsMatrixTopologyLabels',
+        ]),
+        {
+            document,
+            window,
+            NodeFilter: window.NodeFilter,
+            Event: window.Event,
+            Blob: FakeBlob,
+            URL: {
+                createObjectURL: (blob) => {
+                    const id = `blob:${blobs.size + 1}`;
+                    blobs.set(id, blob);
+                    return id;
+                },
+                revokeObjectURL: () => undefined,
+            },
+            localStorage: { getItem: () => store.value, setItem: () => undefined },
+            URLSearchParams,
+            history: { replaceState: () => undefined },
+            location: { hash: '' },
+            setTimeout: () => 0,
+        }
+    );
+    fns.initPortsMatrixPatternHighlighter();
+    fns.initPortsOverridePanel();
+    // As when the page opens (with no filters in its URL).
+    fns.applyPortsMatrixHash();
+
+    const $ = (id) => document.getElementById(id);
+    const table = $('portsMatrixTable');
+    const headers = [...table.querySelectorAll('thead th')].slice(1);
+    const rows = [...table.querySelectorAll('tbody tr')];
+    const indices = (nodes, test) => nodes.map((node, i) => (test(node) ? i : -1)).filter((i) => i !== -1);
+    const cellPosition = (td) => [rows.indexOf(td.closest('tr')), [...td.closest('tr').querySelectorAll('td')].indexOf(td)];
+    const snapshot = () => ({
+        rows: indices(rows, (tr) => !tr.classList.contains('ports-hidden')),
+        columns: indices(headers, (th) => !th.classList.contains('ports-hidden')),
+        highlightedRows: indices(rows, (tr) => tr.querySelector('th').classList.contains('ports-hl-header')),
+        highlightedColumns: indices(headers, (th) => th.classList.contains('ports-hl-header')),
+        highlightedCells: [...table.querySelectorAll('td.ports-hl-cell')].map(cellPosition),
+        caption: $('portsMatrixPatternCaption').textContent,
+        stats: [$('portsMatrixVisibleComponents').textContent, $('portsMatrixVisibleFlows').textContent],
+    });
+    const lastDownload = () => downloads[downloads.length - 1];
+    // A firewall export as its rules' flow ids and change context (the full text for a few).
+    const firewallRules = (download) => {
+        const rules = parseCsv(download.content.replace(/^\ufeff/, '')).slice(1);
+        return { fileName: download.fileName, context: rules[0]?.[2] ?? '', ids: rules.map((rule) => rule[1]) };
+    };
+    const firewall = (full = false) => {
+        const before = downloads.length;
+        $('portsMatrixFirewallExportBtn').click();
+        // With no flow in scope upstream only relabels the button.
+        if (downloads.length === before) return { none: $('portsMatrixFirewallExportBtn').textContent };
+        return full ? lastDownload() : firewallRules(lastDownload());
+    };
+    const gridCsv = () => {
+        $('portsMatrixExportBtn').click();
+        return lastDownload();
+    };
+    const setValue = (id, value, event) => {
+        $(id).value = value;
+        $(id).dispatchEvent(new window.Event(event));
+    };
+    const setChecked = (id, checked) => {
+        $(id).checked = checked;
+        $(id).dispatchEvent(new window.Event('change'));
+    };
+    const clear = () => $('portsMatrixPatternClear').click();
+
+    const scenarios = [];
+    const record = (filter, extra = {}) => scenarios.push({ filter, ...snapshot(), ...extra });
+    record({}, { gridCsv: gridCsv(), firewall: firewall() });
+    const firstPattern = fns.loggingPatternTableData.find((row) => (fns.portsMatrixPatternEdges[row['Pattern ID']] || []).length)['Pattern ID'];
+    setChecked('portsMatrixHideEmpty', true);
+    record({ hideEmpty: true }, { gridCsv: gridCsv() });
+    setChecked('portsMatrixHideEmpty', false);
+    fns.loggingPatternTableData.forEach((row, i) => {
+        setValue('portsMatrixPatternSelect', row['Pattern ID'], 'change');
+        record({ pattern: row['Pattern ID'] }, { firewall: firewall(row['Pattern ID'] === firstPattern), ...(i < 1 ? { gridCsv: gridCsv() } : {}) });
+    });
+    clear();
+    Object.keys(fns.portsMatrixTopologyLabels).forEach((id) => {
+        setValue('portsMatrixTopologySelect', id, 'change');
+        record({ topology: id }, { firewall: firewall() });
+    });
+    clear();
+    [...document.querySelectorAll('#portsMatrixGroupLegend .legend-swatch-btn')].forEach((button) => {
+        button.click();
+        record({ group: button.dataset.groupName }, { firewall: firewall() });
+    });
+    clear();
+    ['AWS', 'hf', 'cloud', 'aws, ldap', ' Indexer ', 'zzz', 'Universal Forwarder (UF)', ' , '].forEach((query, i) => {
+        // From a cleared view: upstream keeps the previous search's highlights when no name matches.
+        clear();
+        setValue('portsMatrixComponentSearch', query, 'input');
+        record({ search: query }, i < 1 ? { firewall: firewall(), gridCsv: gridCsv() } : {});
+        setChecked('portsMatrixHideEmpty', true);
+        record({ search: query, hideEmpty: true });
+        setChecked('portsMatrixHideEmpty', false);
+    });
+    clear();
+
+    // The TLS overlay over the whole matrix.
+    setChecked('portsMatrixShowTLS', true);
+    const tls = [...table.querySelectorAll('td')]
+        .filter((td) => td.querySelector('.tls-badge'))
+        .map((td) => [...cellPosition(td), [...td.querySelectorAll('.tls-badge')].map((b) => [b.className.replace('tls-badge tls-', ''), b.title])]);
+    setChecked('portsMatrixShowTLS', false);
+
+    // Custom ports, typed into the panel: every listener moved, then two swapped.
+    // Each populated cell's text lines (as split by <br>, without the badge) and tooltip.
+    const cellTexts = () =>
+        [...table.querySelectorAll('td')]
+            .filter((td) => td.querySelector('.flow-badge'))
+            .map((td) => {
+                const lines = [''];
+                td.childNodes.forEach((child) => {
+                    if (child.nodeName === 'BR') lines.push('');
+                    else if (child.nodeType === 3) lines[lines.length - 1] += child.nodeValue;
+                });
+                return [...cellPosition(td), lines.map((line) => line.replace(/\s+/g, ' ').trim()), td.title];
+            });
+    const overrideRuns = [
+        { mgmt: '18089', s2s: '19997', hec: '18088', web: '8443', kvstore: '18191', idxRepl: '19887' },
+        { mgmt: '9997', s2s: '8089' },
+    ].map((overrides, run) => {
+        $('portsOverrideReset').click();
+        Object.entries(overrides).forEach(([key, value]) => setValue(`portsOverride-${key}`, value, 'input'));
+        const changed = cellTexts().filter(([, , , title]) => title);
+        setValue('portsMatrixPatternSelect', firstPattern, 'change');
+        const patternFirewall = firewall(true);
+        clear();
+        return {
+            overrides,
+            status: $('portsOverrideStatus').textContent,
+            changed,
+            patternFirewall,
+            // The whole matrix: every rule in full once, the grid's own export once.
+            ...(run === 0 ? { gridCsv: gridCsv() } : { firewall: firewall(true) }),
+        };
+    });
+    $('portsOverrideReset').click();
+
+    // What a stored override list is read back as.
+    const stored = [
+        '{}',
+        '{"mgmt":"18089","s2s":"9997","hec":"0","web":"65536","kvstore":" 8191","idxRepl":"09887"}',
+        '{"mgmt":18089,"s2s":"019997","hec":"8088","web":"abc"}',
+        'not json',
+        'null',
+    ].map((value) => {
+        store.value = value;
+        return [value, fns.loadPortOverrides()];
+    });
+    console.log(`ports grid: ${scenarios.length} views, ${tls.length} TLS-badged cells, ${downloads.length} exports`);
+    write('upstream-ports-grid', { scenarios, tls, overrideRuns, stored });
+}
+
 function globalSearchMatching() {
     const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
     const random = seededRandom(0x65);
@@ -1083,3 +1304,4 @@ assessmentCalculators();
 s3Calculator();
 globalSearchMatching();
 advisorReports();
+portsMatrixGrid();

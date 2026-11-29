@@ -21,3 +21,22 @@ export const accentText = pick({
     enterprise: { light: '#1a7d3c', dark: variables.contentColorAccent },
     prisma: variables.contentColorAccent,
 });
+
+/**
+ * Categorical colours for identity (e.g. the ports matrix's component groups,
+ * the sunbursts' top-level branches), in a fixed order: slot n is always the
+ * same hue. Light and dark steps of the same eight hues, ordered so adjacent
+ * slots stay distinguishable with colour-vision deficiencies; slots 1–5 were
+ * checked against Splunk's light (#ffffff) and dark (#171d21, #1e2427,
+ * #111215) surfaces (worst adjacent CVD ΔE 11.1). In light mode slots 2–5 are
+ * under 3:1 on white, so a categorical colour always sits beside a visible
+ * text label, never alone.
+ */
+const CATEGORICAL_LIGHT = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const CATEGORICAL_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+
+export const categoricalColor = (slot: number) => {
+    const light = CATEGORICAL_LIGHT[slot % CATEGORICAL_LIGHT.length];
+    const dark = CATEGORICAL_DARK[slot % CATEGORICAL_DARK.length];
+    return pick({ enterprise: { light, dark }, prisma: { light, dark } });
+};

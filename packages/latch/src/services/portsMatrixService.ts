@@ -34,6 +34,8 @@ export const portFlows = data.flows;
 export const PORT_FLOW_COLUMNS = data.columns;
 export const {topologyLabels} = data;
 export const {topologyNotes} = data;
+/** [source, destination] component pairs each logging pattern / topology uses. */
+export const { patternEdges, topologyEdges } = data;
 
 const flowIdByEdge = new Map<string, string>();
 portFlows.forEach((flow) => flowIdByEdge.set(`${flow.srcComponent}|${flow.dstComponent}`, flow.id));
