@@ -40,3 +40,6 @@ export const categoricalColor = (slot: number) => {
     const dark = CATEGORICAL_DARK[slot % CATEGORICAL_DARK.length];
     return pick({ enterprise: { light, dark }, prisma: { light, dark } });
 };
+
+/** A categorical slot's colour as plain hex, for SVG drawn with the theme from useSplunkTheme(). */
+export const categoricalHex = (slot: number, dark: boolean): string => (dark ? CATEGORICAL_DARK : CATEGORICAL_LIGHT)[slot % CATEGORICAL_LIGHT.length];

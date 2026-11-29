@@ -19,6 +19,8 @@ import { renderDefinitionRows } from '../components/DefinitionRows';
 import FilterableTable from '../components/FilterableTable';
 import type { TableColumn, TableFilter } from '../components/FilterableTable';
 import { InternalLink } from '../components/RichContent';
+import SunburstExplorer from '../components/sunburst/SunburstExplorer';
+import { SOT_SUNBURST } from '../components/sunburst/configs';
 import StaticContentPage from './StaticContentPage';
 import {
     getSotObject,
@@ -479,11 +481,27 @@ function RelationshipsView({ selected, onSelect }: { selected: string; onSelect:
     );
 }
 
-/** Splunk object taxonomy: tree explorer, filterable catalogue and relationships. */
+/** The sunburst's own URL parameters, dropped when leaving it. */
+const SUNBURST_PARAMS = ['view', 'focus', 'color', 'value', 'size'];
+
+/**
+ * Splunk object taxonomy: tree explorer, filterable catalogue, relationships
+ * and the sunburst (`?view=sunburst`).
+ */
 function ObjectTaxonomyPage(): React.JSX.Element {
     const [searchParams, setSearchParams] = useSearchParams();
     const linked = searchParams.get('object');
-    const [tab, setTab] = useState('tree');
+    const [otherTab, setOtherTab] = useState('tree');
+    const tab = searchParams.get('view') === 'sunburst' ? 'sunburst' : otherTab;
+    const setTab = (next: string) => {
+        const params = new URLSearchParams(searchParams);
+        if (next === 'sunburst') params.set('view', 'sunburst');
+        else {
+            SUNBURST_PARAMS.forEach((key) => params.delete(key));
+            setOtherTab(next);
+        }
+        setSearchParams(params, { replace: true });
+    };
     const [selection, setSelection] = useState<Selection | null>(
         linked && getSotObject(linked) ? { level: 'object', name: linked } : null
     );
@@ -539,6 +557,13 @@ function ObjectTaxonomyPage(): React.JSX.Element {
                 </TabLayout.Panel>
                 <TabLayout.Panel label="Relationships" panelId="relationships">
                     <RelationshipsView selected={relObject} onSelect={setRelObject} />
+                </TabLayout.Panel>
+                <TabLayout.Panel label="Sunburst" panelId="sunburst">
+                    <P>
+                        The taxonomy as rings: domain, class, subclass, object, component. Each arc is sized by the objects
+                        beneath it; select one to zoom in, the centre to zoom out. The panel lists the same rings.
+                    </P>
+                    <SunburstExplorer config={SOT_SUNBURST} />
                 </TabLayout.Panel>
             </TabLayout>
             <P>

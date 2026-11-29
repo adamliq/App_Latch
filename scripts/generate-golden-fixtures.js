@@ -1517,6 +1517,29 @@ function journeyFixtures() {
     write('upstream-journey', { scenarios, steps, checks, loads, tracker, progress, csv, csvCases, importText, imported, skipped, today: FIXED.slice(0, 10) });
 }
 
+/**
+ * The taxonomy sunbursts' hierarchies, as upstream builds them for its chart:
+ * the Splunk object taxonomy (domain > class > subclass > object > component)
+ * and the Onboard taxonomy's terms with the current records beneath each.
+ */
+function sunburstTrees() {
+    const fns = upstream.evaluateBindings(upstream.dependencyClosure(['sbBuildSot', 'tbBuildTax']));
+    const slim = (node) => ({
+        key: node.key,
+        kind: node.kind,
+        name: node.name,
+        ...(node.aliases ? { aliases: node.aliases } : {}),
+        ...(node.value !== undefined ? { value: node.value } : {}),
+        ...(node.records ? { records: node.records.length } : {}),
+        ...(node.children ? { children: node.children.map(slim) } : {}),
+    });
+    const sot = slim(fns.sbBuildSot());
+    const tax = slim(fns.tbBuildTax());
+    const count = (n) => 1 + (n.children || []).reduce((a, c) => a + count(c), 0);
+    console.log(`sunbursts: object taxonomy ${count(sot)} nodes, onboard taxonomy ${count(tax)} nodes`);
+    write('upstream-sunbursts', { sot, tax });
+}
+
 function globalSearchMatching() {
     const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
     const random = seededRandom(0x65);
@@ -1563,3 +1586,4 @@ advisorReports();
 portsMatrixGrid();
 coverageTrackers();
 journeyFixtures();
+sunburstTrees();

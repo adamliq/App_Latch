@@ -37,10 +37,13 @@ export function link(path: string, params: Record<string, string> = {}): string 
 const join = (...values: unknown[]) => values.filter((value) => value !== undefined && value !== null && value !== '').join(' ');
 
 /** Pages by name (and upstream's aliases). */
+/** Pages that are a view of another page (upstream gives the sunbursts pages of their own). */
+const PAGE_VIEWS: Record<string, string> = { taxSunburst: 'view=sunburst', sotSunburst: 'view=sunburst' };
+
 export const searchPages: SearchPage[] = (searchPagesJson as Array<{ key: string; label: string; aliases?: string[] }>).map((page) => ({
     label: page.label,
     aliases: page.aliases,
-    to: paths[page.key] ?? '/',
+    to: `${paths[page.key] ?? '/'}${PAGE_VIEWS[page.key] ? `?${PAGE_VIEWS[page.key]}` : ''}`,
 }));
 
 interface CoverageInput {

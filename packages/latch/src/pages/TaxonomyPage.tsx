@@ -7,11 +7,14 @@ import Select from '@splunk/react-ui/Select';
 import ControlGroup from '@splunk/react-ui/ControlGroup';
 import Tree from '@splunk/react-ui/Tree';
 import Message from '@splunk/react-ui/Message';
+import TabLayout from '@splunk/react-ui/TabLayout';
 import styled from 'styled-components';
 import { variables } from '@splunk/themes';
 
 import TaxonomyTreeItem from '../components/taxonomy/TaxonomyTreeItem';
 import TaxonomyDetailPanel from '../components/taxonomy/TaxonomyDetailPanel';
+import SunburstExplorer from '../components/sunburst/SunburstExplorer';
+import { TAX_SUNBURST } from '../components/sunburst/configs';
 import {
     taxonomyTree,
     taxonomyDomains,
@@ -106,9 +109,16 @@ function TaxonomyPage(): React.JSX.Element {
         });
     };
 
-    return (
-        <div>
-            <Heading level={2}>Taxonomy Explorer</Heading>
+    const view = searchParams.get('view') === 'sunburst' ? 'sunburst' : 'tree';
+    const setView = (next: string) => {
+        const params = new URLSearchParams(searchParams);
+        ['view', 'focus', 'color', 'value', 'size'].forEach((key) => params.delete(key));
+        if (next === 'sunburst') params.set('view', 'sunburst');
+        setSearchParams(params, { replace: true });
+    };
+
+    const treeContent = (
+        <>
             <P>
                 Browse the LATCH TAX07 taxonomy: domains, groups and current instance records. Search
                 or filter by domain, then select a record to see its full detail.
@@ -161,6 +171,25 @@ function TaxonomyPage(): React.JSX.Element {
                     <TaxonomyDetailPanel node={selectedNode} />
                 </DetailPanel>
             </Layout>
+        </>
+    );
+
+    return (
+        <div>
+            <Heading level={2}>Taxonomy Explorer</Heading>
+            <TabLayout activePanelId={view} onChange={(_event, data) => setView(String(data.activePanelId))}>
+                <TabLayout.Panel label="Tree explorer" panelId="tree">
+                    {treeContent}
+                </TabLayout.Panel>
+                <TabLayout.Panel label="Sunburst" panelId="sunburst">
+                    <P>
+                        The TAX terms as rings, domain outwards. Each arc is sized by the terms at the ends of its branches
+                        (or the current records beneath it); select one to zoom in, the centre to zoom out. The panel lists
+                        the same rings.
+                    </P>
+                    <SunburstExplorer config={TAX_SUNBURST} />
+                </TabLayout.Panel>
+            </TabLayout>
         </div>
     );
 }
