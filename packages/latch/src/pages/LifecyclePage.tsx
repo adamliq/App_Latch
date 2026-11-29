@@ -15,6 +15,7 @@ import { domainName, lifecycle, lifecycleLights, lifecycleMatches } from '../ser
 import type { LifecycleSelection } from '../services/lifecycleService';
 import { findReferenceArticle } from '../services/referenceArticleService';
 import { mutedText } from '../theme';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -355,13 +356,22 @@ function Detail({
 
 const INITIAL: LifecycleSelection = { kind: 'layer', id: 'L3' };
 
+/** A link's `?item=layer:<id>` or `?item=domain:<n>` (a search result), if it names one. */
+function linkedSelection(item: string): LifecycleSelection | null {
+    const [kind, id] = item.split(':');
+    if (kind === 'layer' && lifecycle.layers.some((l) => l.id === id)) return { kind: 'layer', id };
+    if (kind === 'domain' && lifecycle.domains.some((d) => String(d.n) === id)) return { kind: 'domain', id: Number(id) };
+    return null;
+}
+
 /**
  * Log assessment lifecycle & framework: select a lifecycle layer, an
  * assessment domain or an output to see how they connect; "How it works"
  * steps through the framework.
  */
 function LifecyclePage(): React.JSX.Element {
-    const [sel, setSel] = useState<LifecycleSelection>(INITIAL);
+    const linkedItem = useLinkParam('item');
+    const [sel, setSel] = useState<LifecycleSelection>(() => linkedSelection(linkedItem) ?? INITIAL);
     const [step, setStep] = useState(-1);
     const [query, setQuery] = useState('');
     const lights = lifecycleLights(sel, step);

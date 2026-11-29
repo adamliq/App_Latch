@@ -6,6 +6,7 @@ import { InternalLink } from '../components/RichContent';
 import StaticContentPage from './StaticContentPage';
 import questionsData from '../data/generated/cisa-questions.json';
 import { resolveNodeReference } from '../services/taxonomyService';
+import { useLinkParam } from '../routing/useLinkParam';
 
 interface QuestionRow {
     Section: string;
@@ -48,6 +49,7 @@ const filters: TableFilter<QuestionRow>[] = [
 
 /** CISA logging questions: every question from the CISA Logging Reference Architecture, mapped to the taxonomy. */
 function CisaQuestionsPage(): React.JSX.Element {
+    const linkedQuery = useLinkParam('q');
     return (
         <StaticContentPage
             pageKey="refQuestions"
@@ -58,6 +60,7 @@ function CisaQuestionsPage(): React.JSX.Element {
                         rows={questions}
                         columns={columns}
                         filters={filters}
+                        initialQuery={linkedQuery}
                         caption="CISA logging reference architecture questions"
                         noun="questions"
                         searchPlaceholder="Search questions, sections and taxonomy"

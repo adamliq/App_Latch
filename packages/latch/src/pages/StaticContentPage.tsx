@@ -8,10 +8,11 @@ import { variables } from '@splunk/themes';
 
 import PageHeader from '../components/PageHeader';
 import PageLoadingFallback from '../components/PageLoadingFallback';
-import RichContent, { countTableRows, useScrollToSection, withoutElementIds } from '../components/RichContent';
+import RichContent, { countTableRows, useHighlight, useScrollToSection, withoutElementIds } from '../components/RichContent';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { loadStaticPage } from '../services/staticContentService';
 import type { RichNode } from '../types/richContent';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -70,8 +71,9 @@ function StaticContentPage({
     omitIds,
 }: StaticContentPageProps): React.JSX.Element {
     const resource = useAsyncResource(pageKey, loadStaticPage);
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(useLinkParam('q'));
     useScrollToSection(resource.status === 'ready');
+    useHighlight(resource.status === 'ready');
 
     if (resource.status === 'loading') return <PageLoadingFallback />;
     if (resource.status === 'error') {
@@ -88,7 +90,7 @@ function StaticContentPage({
     const counts = rowFilter ? countTableRows(body, query.trim()) : null;
     return (
         <div>
-            <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} />
+            <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} slots={slots} />
             {children}
             {rowFilter && counts && (
                 <Toolbar>

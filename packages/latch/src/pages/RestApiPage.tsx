@@ -29,6 +29,7 @@ import {
 import type { ApiEndpoint } from '../services/splunkApiService';
 import { confArticleSlug } from '../services/referenceArticleService';
 import { mutedText } from '../theme';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const { endpoints } = apiAtlas;
 const productKeys = Object.keys(apiAtlas.components);
@@ -216,6 +217,7 @@ const filters: TableFilter<ApiEndpoint>[] = [
 /** REST API: the Splunk REST endpoint atlas with a request builder. */
 function RestApiPage(): React.JSX.Element {
     const [searchParams] = useSearchParams();
+    const linkedQuery = useLinkParam('q');
     const [filterState, setFilterState] = useState<FilterState>(() => ({
         product: searchParams.get('product') ?? '',
     }));
@@ -264,6 +266,7 @@ function RestApiPage(): React.JSX.Element {
                 rows={endpoints}
                 columns={columns}
                 filters={filters}
+                initialQuery={linkedQuery}
                 filterState={filterState}
                 onFiltersChange={setFilterState}
                 caption="Splunk REST endpoints"

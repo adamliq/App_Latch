@@ -2,12 +2,13 @@ import React from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { MemoryRouter } from 'react-router-dom';
 import SourceCataloguePage from './SourceCataloguePage';
 import { sourceCatalogue } from '../services/sourceCatalogueService';
 
 describe('SourceCataloguePage', () => {
     it('renders the first page of catalogued sources with a paginator, since the full list does not fit on one page', () => {
-        render(<SourceCataloguePage />);
+        render(<MemoryRouter><SourceCataloguePage /></MemoryRouter>);
         const table = screen.getByRole('table', { name: 'SIEM source catalogue' });
         expect(table).toBeInTheDocument();
         expect(screen.getByText(sourceCatalogue[0].dataSource)).toBeInTheDocument();
@@ -17,7 +18,7 @@ describe('SourceCataloguePage', () => {
 
     it('filters rows by search text', async () => {
         const user = userEvent.setup();
-        render(<SourceCataloguePage />);
+        render(<MemoryRouter><SourceCataloguePage /></MemoryRouter>);
 
         await user.type(screen.getByLabelText('Search source catalogue'), 'zzz-no-such-source-zzz');
 
@@ -26,7 +27,7 @@ describe('SourceCataloguePage', () => {
 
     it('opens a detail dialog with the record fields when "View details" is activated, and closes on request', async () => {
         const user = userEvent.setup();
-        render(<SourceCataloguePage />);
+        render(<MemoryRouter><SourceCataloguePage /></MemoryRouter>);
 
         const [firstDetailButton] = screen.getAllByRole('button', { name: 'View details' });
         await user.click(firstDetailButton);

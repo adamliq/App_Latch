@@ -22,6 +22,7 @@ import {
 } from '../services/sourceCatalogueService';
 import type { SourceCatalogueRecord } from '../types/sourceCatalogue';
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -37,7 +38,8 @@ const Toolbar = styled.div`
 const PAGE_SIZE = 10;
 
 function SourceCataloguePage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const linkedQuery = useLinkParam('q');
+    const [query, setQuery] = useState(linkedQuery);
     const [category, setCategory] = useState('');
     const [priority, setPriority] = useState('');
     const [page, setPage] = useState(1);

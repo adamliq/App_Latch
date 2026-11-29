@@ -538,6 +538,11 @@ function main() {
         section.questions.length + (section.subsections || []).reduce((sum, sub) => sum + questionCount(sub), 0);
     console.log(`viability-calculator.json: ${calculator.sections.map(questionCount).join(' + ')} questions`);
 
+    // Search across all pages: the page list (labels and aliases) it matches.
+    const searchPages = upstream.evaluateBinding('GLOBAL_SEARCH_PAGES');
+    writeJson('global-search-pages.json', searchPages);
+    console.log(`global-search-pages.json: ${searchPages.length} pages`);
+
     const s3 = extractS3Calculator();
     writeJson('s3-calculator.json', s3);
     console.log(`s3-calculator.json: ${s3.fields.length} fields`);

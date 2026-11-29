@@ -150,6 +150,7 @@ function isPlainLeftClick(event: React.MouseEvent): boolean {
 interface InternalLinkProps {
     to: string;
     section?: string;
+    className?: string;
     children: React.ReactNode;
 }
 
@@ -157,10 +158,11 @@ interface InternalLinkProps {
  * A SUIT Link to an in-app route. It keeps a real `href` (so open-in-new-tab
  * and copy-link work) but navigates through the router on a plain click.
  */
-export function InternalLink({ to, section, children }: InternalLinkProps): React.JSX.Element {
+export function InternalLink({ to, section, className, children }: InternalLinkProps): React.JSX.Element {
     const navigate = useNavigate();
     return (
         <Link
+            className={className}
             to={sectionHref(to, section)}
             onClick={(event: React.MouseEvent) => {
                 if (!isPlainLeftClick(event)) return;
@@ -175,17 +177,19 @@ export function InternalLink({ to, section, children }: InternalLinkProps): Reac
 
 function renderLink(props: RichProps, children: RichNode[], key: React.Key, options: RichRenderOptions): React.ReactNode {
     const content = renderChildren(children, options);
+    // A link can itself be a card or pill (e.g. the home page's cards).
+    const { className } = sanitizeProps({ className: props.className ?? '' }) as { className?: string };
     if (isSafeRoute(props.to)) {
         const section = typeof props.section === 'string' ? props.section : undefined;
         return (
-            <InternalLink key={key} to={props.to} section={section}>
+            <InternalLink key={key} to={props.to} section={section} className={className}>
                 {content}
             </InternalLink>
         );
     }
     if (isSafeExternalHref(props.href)) {
         return (
-            <Link key={key} to={props.href} openInNewContext>
+            <Link key={key} to={props.href} openInNewContext className={className}>
                 {content}
             </Link>
         );
@@ -324,6 +328,10 @@ export const RichContentRoot = styled.div`
     }
 
     .rc-section { scroll-margin-top: ${variables.spacingLarge}; }
+    .rc-highlight {
+        outline: 2px solid ${variables.focusColor};
+        outline-offset: 4px;
+    }
     .rc-eyebrow {
         ${mixins.typography('smallBody', { weight: 'semiBold' })};
         color: ${mutedText};
@@ -376,7 +384,15 @@ export const RichContentRoot = styled.div`
         color: inherit;
         text-decoration: none;
         > em { color: ${variables.contentColorLink}; }
-        &:hover { border-color: ${variables.borderColorStrong}; background: ${variables.backgroundColorHover}; }
+        &:hover {
+            color: inherit;
+            text-decoration: none;
+            border-color: ${variables.borderColorStrong};
+            background: ${variables.backgroundColorHover};
+        }
+        &:hover > em { text-decoration: underline; }
+        /* The card's own text ends in "↗"; the link's screen-reader note still says it opens a new window. */
+        > span[aria-hidden='true'] { display: none; }
     }
     .rc-pill {
         display: inline-block;
@@ -456,7 +472,16 @@ export const RichContentRoot = styled.div`
         padding: 0;
         list-style: none;
     }
-    ol.rc-steps { flex-direction: column; flex-wrap: nowrap; }
+    ol.rc-steps { flex-direction: column; flex-wrap: nowrap; counter-reset: rc-step; }
+    ol.rc-steps > .rc-step { flex: 0 0 auto; }
+    /* Steps without their own number (e.g. the home page's "Start here") are numbered. */
+    ol.rc-steps > li.rc-step:not(:has(.rc-number))::before {
+        counter-increment: rc-step;
+        content: counter(rc-step);
+        ${mixins.typography('title4')};
+        color: ${mutedText};
+        min-width: 1.5em;
+    }
     .rc-step {
         flex: 1 1 180px;
         display: flex;
@@ -469,6 +494,10 @@ export const RichContentRoot = styled.div`
         > div > :last-child { margin-bottom: 0; }
     }
     li.rc-step + li.rc-step { margin-top: 0; }
+    /* A step that is a link: its title, then its description. */
+    .rc-step > a { display: block; text-decoration: none; }
+    .rc-step > a > :is(strong, span) { display: block; }
+    .rc-step > a > span { color: ${variables.contentColorDefault}; }
     /* Calculator forms: a grid of labelled controls, and rows of live figures. */
     .rc-form-grid {
         display: grid;
@@ -530,6 +559,28 @@ export function useScrollToSection(ready = true): void {
         if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '-1');
         element.focus({ preventScroll: true });
     }, [location.search, location.pathname, ready]);
+}
+
+/**
+ * A link's `?highlight=<title>` (a search result for a reference card):
+ * scrolls to the card or row whose heading reads exactly that and marks it.
+ */
+export function useHighlight(ready = true): void {
+    const location = useLocation();
+    useEffect(() => {
+        if (!ready) return;
+        const wanted = new URLSearchParams(location.search).get('highlight')?.trim().toLowerCase();
+        if (!wanted) return;
+        const root = document.getElementById('main-content') ?? document.body;
+        const heading = Array.from(root.querySelectorAll('h2, h3, h4, h5, h6')).find((h) => h.textContent?.trim().toLowerCase() === wanted);
+        if (!heading) return;
+        const target = (heading.closest('.rc-card, li, tr') as HTMLElement | null) ?? (heading as HTMLElement);
+        root.querySelectorAll('.rc-highlight').forEach((el) => el.classList.remove('rc-highlight'));
+        target.classList.add('rc-highlight');
+        target.scrollIntoView?.({ block: 'center' });
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+    }, [location.search, ready]);
 }
 
 interface RichContentProps {

@@ -1,10 +1,11 @@
 import React, { Suspense, useEffect, useRef } from 'react';
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom';
 import styled, { createGlobalStyle } from 'styled-components';
 import Heading from '@splunk/react-ui/Heading';
 import { variables } from '@splunk/themes';
 
 import AppNav from './components/AppNav';
+import GlobalSearch from './components/GlobalSearch';
 import ErrorBoundary from './components/ErrorBoundary';
 import PageLoadingFallback from './components/PageLoadingFallback';
 import NotFoundPage from './pages/NotFoundPage';
@@ -28,6 +29,11 @@ const AppShell = styled.div`
 
 const AppHeader = styled.header`
     flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: ${variables.spacingSmall} ${variables.spacingLarge};
     padding: ${variables.spacingSmall} ${variables.spacingLarge};
     border-bottom: 1px solid ${variables.borderColor};
     background: ${variables.backgroundColorPage};
@@ -147,6 +153,20 @@ const AccessibleTerms = createGlobalStyle`
     }
 `;
 
+/** Query parameters a search result (or other link) uses to pre-set a page: its search, selection or highlight. */
+const LINK_PARAMS = ['q', 'item', 'highlight'];
+
+/**
+ * Starts the page afresh when a link changes what it should show, so a page
+ * already open still takes up a new search or selection; pages read these
+ * parameters only when they mount.
+ */
+function LinkedPage({ children }: { children: React.ReactNode }): React.JSX.Element {
+    const [searchParams] = useSearchParams();
+    const key = LINK_PARAMS.map((name) => searchParams.get(name) ?? '').join('\u0000');
+    return <React.Fragment key={key}>{children}</React.Fragment>;
+}
+
 function App(): React.JSX.Element {
     return (
         <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -157,6 +177,7 @@ function App(): React.JSX.Element {
                 </SkipLink>
                 <AppHeader>
                     <Heading level={1}>{APP_DISPLAY_NAME}</Heading>
+                    <GlobalSearch />
                 </AppHeader>
                 <AppBody>
                     <Sidebar>
@@ -167,7 +188,15 @@ function App(): React.JSX.Element {
                             <Routes>
                                 {appRoutes.flatMap(({ key, path, element: Element, childPaths = [] }) =>
                                     [path, ...childPaths].map((pattern) => (
-                                        <Route key={`${key}:${pattern}`} path={pattern} element={<Element />} />
+                                        <Route
+                                            key={`${key}:${pattern}`}
+                                            path={pattern}
+                                            element={
+                                                <LinkedPage>
+                                                    <Element />
+                                                </LinkedPage>
+                                            }
+                                        />
                                     ))
                                 )}
                                 <Route path="*" element={<NotFoundPage />} />

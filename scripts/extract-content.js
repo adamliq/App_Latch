@@ -150,6 +150,8 @@ const CLASS_MAP = {
     'onboarding-stage': 'rc-stage', 'onboarding-gate': 'rc-gate', 'onboarding-branches': 'rc-branches',
     'onboarding-branch': 'rc-branch', 'onboarding-arrow': 'rc-arrow', 'onboarding-feed': 'rc-feed', 'flow-badge': 'rc-badge',
     // .conf specification tables
+    'info-grid': 'rc-grid', 'info-card': 'rc-card', 'info-output-grid': 'rc-grid', 'info-output-card': 'rc-card',
+    'info-workflow': 'rc-steps', 'info-workflow-step': 'rc-step', 'info-note': 'rc-note', 'info-meta': 'rc-muted',
     'sizing-grid': 'rc-form-grid', 's3c-tco-card': 'rc-card', 's3c-arch': 'rc-flow', 's3c-arch-node': 'rc-stage',
     's3c-arch-arrow': 'rc-arrow', 's3c-arch-split': 'rc-branches', 's3c-arch-branch': 'rc-branch',
     'spec-table': 'spec-table', 'spec-stanza': 'spec-stanza', 'spec-stanza-desc': 'spec-stanza-desc',
@@ -399,8 +401,10 @@ function convertAttributes(node, tag) {
     return props;
 }
 
-function linkElement(target, children) {
-    return ['a', target, ...children];
+/** A link to `target`, keeping the source element's mapped class (e.g. a card that is a link). */
+function linkElement(target, children, node) {
+    const className = node ? convertAttributes(node, 'a').className : undefined;
+    return ['a', className ? { ...target, className } : target, ...children];
 }
 
 function convertNode(node, ctx) {
@@ -430,18 +434,18 @@ function convertNode(node, ctx) {
             tally('droppedButtons', collapseWhitespace(textContent(node)).trim().slice(0, 60) || '(no label)');
             return null;
         }
-        return linkElement(target, convertChildren());
+        return linkElement(target, convertChildren(), node);
     }
 
     if (tag === 'a') {
         const children = convertChildren();
         const action = resolveAction(node);
-        if (action) return linkElement(action, children);
+        if (action) return linkElement(action, children, node);
         const href = attr(node, 'href') || '';
-        if (/^(https?:|mailto:)/i.test(href)) return linkElement({ href }, children);
+        if (/^(https?:|mailto:)/i.test(href)) return linkElement({ href }, children, node);
         if (href.startsWith('#') && href.length > 1) {
             const target = resolveHash(href);
-            if (target) return linkElement(target, children);
+            if (target) return linkElement(target, children, node);
         }
         tally('unresolvedLinks', href || '(empty)');
         return { unwrapped: children }; // keep the text, drop the dead link
@@ -546,7 +550,7 @@ const HERO_CLASSES = [
 
 function extractHero(heroNode) {
     if (!heroNode) return { eyebrow: '', title: '', summary: [] };
-    const eyebrowNode = findFirst(heroNode, (n) => hasClass(n, 'eyebrow'));
+    const eyebrowNode = findFirst(heroNode, (n) => hasClass(n, 'eyebrow') || hasClass(n, 'info-kicker'));
     const titleNode = findFirst(heroNode, (n) => n.tagName === 'h2' || n.tagName === 'h1');
     // Paragraphs and notes (e.g. the S3 calculator's "planning tool, not a quote" notice).
     const summaryNodes = findAll(

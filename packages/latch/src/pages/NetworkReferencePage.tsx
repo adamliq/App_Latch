@@ -5,6 +5,7 @@ import type { TableColumn, TableFilter } from '../components/FilterableTable';
 import StaticContentPage from './StaticContentPage';
 import splunkPortsData from '../data/generated/splunk-ports.json';
 import networkFlowsData from '../data/generated/network-flows.json';
+import { useLinkParam } from '../routing/useLinkParam';
 
 interface SplunkPortRow {
     'Port(s)': string;
@@ -59,6 +60,7 @@ const flowFilters: TableFilter<NetworkFlowRow>[] = [
 
 /** Splunk ports & flows: the port reference table and the component-to-component flow matrix. */
 function NetworkReferencePage(): React.JSX.Element {
+    const linkedQuery = useLinkParam('q');
     return (
         <StaticContentPage
             pageKey="refNetworkReference"
@@ -69,6 +71,7 @@ function NetworkReferencePage(): React.JSX.Element {
                         rows={splunkPorts}
                         columns={portColumns}
                         filters={portFilters}
+                        initialQuery={linkedQuery}
                         caption="Splunk ports"
                         noun="ports"
                         searchPlaceholder="Search ports, products and components"

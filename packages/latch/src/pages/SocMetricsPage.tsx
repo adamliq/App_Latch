@@ -14,6 +14,7 @@ import FilterableTable from '../components/FilterableTable';
 import type { FilterState, TableColumn, TableFilter } from '../components/FilterableTable';
 import StaticContentPage from './StaticContentPage';
 import metricsData from '../data/generated/soc-metrics.json';
+import { useLinkParam } from '../routing/useLinkParam';
 
 interface MetricRow {
     'Top-Level Capability Family': string;
@@ -232,6 +233,7 @@ function MetricDetail({ row }: { row: MetricRow }): React.JSX.Element {
 
 /** SOC metrics: the 724-metric taxonomy as a filterable table and a pivot explorer. */
 function SocMetricsPage(): React.JSX.Element {
+    const linkedQuery = useLinkParam('q');
     const [activePanel, setActivePanel] = useState('table');
     const [filterState, setFilterState] = useState<FilterState>({});
 
@@ -240,6 +242,7 @@ function SocMetricsPage(): React.JSX.Element {
             rows={metrics}
             columns={columns}
             filters={filters}
+            initialQuery={linkedQuery}
             filterState={filterState}
             onFiltersChange={setFilterState}
             caption="SOC metrics"

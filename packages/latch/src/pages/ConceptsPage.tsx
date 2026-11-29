@@ -14,6 +14,7 @@ import { variables } from '@splunk/themes';
 import PageHeader from '../components/PageHeader';
 import { frameworkConcepts, frameworkConceptCategories } from '../services/frameworkConceptService';
 import { mutedText } from '../theme';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -33,7 +34,8 @@ const Example = styled.p`
 `;
 
 function ConceptsPage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const linkedQuery = useLinkParam('q');
+    const [query, setQuery] = useState(linkedQuery);
     const [category, setCategory] = useState('');
 
     const filtered = useMemo(() => {

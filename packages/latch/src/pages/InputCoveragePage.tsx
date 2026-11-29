@@ -16,6 +16,7 @@ import type { TableColumn, TableFilter } from '../components/FilterableTable';
 import StaticContentPage from './StaticContentPage';
 import coverageJson from '../data/generated/input-coverage.json';
 import { mutedText } from '../theme';
+import { useLinkParam } from '../routing/useLinkParam';
 
 type Row = Record<string, unknown>;
 
@@ -216,12 +217,21 @@ function filtersFor(rows: Row[], keys: string[]): TableFilter<Row>[] {
         .filter((filter) => new Set(rows.flatMap((row) => filter.values(row)).filter(Boolean)).size > 1);
 }
 
-function DataTable({ rows, noun, caption, filters = [] }: { rows: Row[]; noun: string; caption: string; filters?: string[] }): React.JSX.Element {
+interface DataTableProps {
+    rows: Row[];
+    noun: string;
+    caption: string;
+    filters?: string[];
+    initialQuery?: string;
+}
+
+function DataTable({ rows, noun, caption, filters = [], initialQuery }: DataTableProps): React.JSX.Element {
     return (
         <FilterableTable
             rows={rows}
             columns={columnsFor(rows)}
             filters={filtersFor(rows, filters)}
+            initialQuery={initialQuery}
             caption={caption}
             noun={noun}
             exportFileName={caption}
@@ -461,7 +471,8 @@ interface View {
     content: React.ReactNode;
 }
 
-function vendorViews(vendor: VendorData, config: VendorConfig): View[] {
+/** `linkedQuery` pre-sets the schema table's search (a search result for a field). */
+function vendorViews(vendor: VendorData, config: VendorConfig, linkedQuery: string): View[] {
     const schemaRows = vendor.schema ?? schemaFieldRows(vendor);
     const views: View[] = [
         { id: 'inputs', label: config.noun === 'input' ? 'Inputs' : 'Sourcetypes', content: <Inputs vendor={vendor} config={config} /> },
@@ -475,6 +486,7 @@ function vendorViews(vendor: VendorData, config: VendorConfig): View[] {
                         rows={schemaRows}
                         noun="fields"
                         caption={`${config.name} schema fields`}
+                        initialQuery={linkedQuery}
                         filters={['app', 'input', 'sourcetype', 'category', 'setVia', 'cimModel']}
                     />
                 </div>
@@ -512,7 +524,8 @@ function vendorViews(vendor: VendorData, config: VendorConfig): View[] {
 function InputCoveragePage(): React.JSX.Element {
     const [searchParams, setSearchParams] = useSearchParams();
     const config = VENDORS.find((v) => v.id === searchParams.get('vendor')) ?? VENDORS[0];
-    const views = vendorViews(coverage[config.id], config);
+    const linkedQuery = useLinkParam('q');
+    const views = vendorViews(coverage[config.id], config, linkedQuery);
     const viewParam = searchParams.get('view') ?? '';
     const view = views.some((v) => v.id === viewParam) ? viewParam : 'inputs';
 

@@ -880,6 +880,39 @@ function s3Calculator() {
     write('upstream-s3-calculator', cases);
 }
 
+/** Search across all pages: upstream's edit distance and typo-tolerant word matching. */
+function globalSearchMatching() {
+    const fns = upstream.evaluateBindings(['gsLevenshtein', 'gsFuzzyThreshold', 'gsFuzzyTextMatch']);
+    const random = seededRandom(0x65);
+    const letters = 'abcdeilmnorstu0123';
+    const word = (min, max) => Array.from({ length: min + Math.floor(random() * (max - min + 1)) }, () => letters[Math.floor(random() * letters.length)]).join('');
+    const mutate = (w) => {
+        const chars = w.split('');
+        const edits = Math.floor(random() * 4);
+        for (let e = 0; e < edits; e += 1) {
+            const op = Math.floor(random() * 3);
+            const at = Math.floor(random() * (chars.length + 1));
+            if (op === 0) chars.splice(at, 0, letters[Math.floor(random() * letters.length)]);
+            else if (op === 1 && chars.length > 1) chars.splice(Math.min(at, chars.length - 1), 1);
+            else if (chars.length) chars[Math.min(at, chars.length - 1)] = letters[Math.floor(random() * letters.length)];
+        }
+        return chars.join('');
+    };
+    const distances = Array.from({ length: 300 }, () => {
+        const a = word(0, 12);
+        const b = random() < 0.6 ? mutate(a) : word(0, 12);
+        return [a, b, fns.gsLevenshtein(a, b)];
+    });
+    const thresholds = Array.from({ length: 16 }, (_, n) => [n, fns.gsFuzzyThreshold(n)]);
+    const matches = Array.from({ length: 300 }, () => {
+        const hay = Array.from({ length: 1 + Math.floor(random() * 8) }, () => word(1, 11));
+        const query = Array.from({ length: 1 + Math.floor(random() * 3) }, () => (random() < 0.7 ? mutate(hay[Math.floor(random() * hay.length)]) : word(1, 10))).filter(Boolean);
+        return [hay, query, fns.gsFuzzyTextMatch(hay, query)];
+    });
+    write('upstream-global-search', { distances, thresholds, matches });
+    console.log(`global search fuzzy matches: ${matches.filter((m) => m[2]).length}/${matches.length} true`);
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
@@ -889,3 +922,4 @@ confMerge();
 patternAdvisor();
 assessmentCalculators();
 s3Calculator();
+globalSearchMatching();

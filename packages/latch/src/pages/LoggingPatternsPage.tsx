@@ -16,6 +16,7 @@ import { variables } from '@splunk/themes';
 import { loggingPatterns, loggingPatternCategories, loggingPatternDestinations } from '../services/loggingPatternService';
 import type { LoggingPatternRecord } from '../types/loggingPattern';
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -29,7 +30,8 @@ const Toolbar = styled.div`
 `;
 
 function LoggingPatternsPage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const linkedQuery = useLinkParam('q');
+    const [query, setQuery] = useState(linkedQuery);
     const [category, setCategory] = useState('');
     const [destination, setDestination] = useState('');
     const [selected, setSelected] = useState<LoggingPatternRecord | null>(null);

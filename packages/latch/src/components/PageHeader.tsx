@@ -29,17 +29,19 @@ interface PageHeaderProps {
     eyebrow?: string;
     /** Plain-text summary, or extracted rich content nodes. */
     summary?: string | RichNode[];
+    /** Components for slots in the summary (e.g. the home page's release number). */
+    slots?: Record<string, React.ReactNode>;
     children?: React.ReactNode;
 }
 
 /** Consistent page title block: optional eyebrow, the page's level-2 heading, and a summary. */
-function PageHeader({ title, eyebrow, summary, children }: PageHeaderProps): React.JSX.Element {
+function PageHeader({ title, eyebrow, summary, slots, children }: PageHeaderProps): React.JSX.Element {
     return (
         <Header>
             {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
             <Heading level={2}>{title}</Heading>
             {typeof summary === 'string' ? <p>{summary}</p> : null}
-            {Array.isArray(summary) && summary.length > 0 ? <RichContent nodes={summary} /> : null}
+            {Array.isArray(summary) && summary.length > 0 ? <RichContent nodes={summary} slots={slots} /> : null}
             {children}
         </Header>
     );
