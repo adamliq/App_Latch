@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import Text from '@splunk/react-ui/Text';
@@ -6,16 +7,21 @@ import Select from '@splunk/react-ui/Select';
 import ControlGroup from '@splunk/react-ui/ControlGroup';
 import Tree from '@splunk/react-ui/Tree';
 import Message from '@splunk/react-ui/Message';
+import TabLayout from '@splunk/react-ui/TabLayout';
 import styled from 'styled-components';
 import { variables } from '@splunk/themes';
 
 import TaxonomyTreeItem from '../components/taxonomy/TaxonomyTreeItem';
 import TaxonomyDetailPanel from '../components/taxonomy/TaxonomyDetailPanel';
+import SunburstExplorer from '../components/sunburst/SunburstExplorer';
+import { TAX_SUNBURST } from '../components/sunburst/configs';
 import {
     taxonomyTree,
     taxonomyDomains,
     filterTree,
     getNode,
+    resolveNodeReference,
+    treeAncestorCodes,
 } from '../services/taxonomyService';
 
 const Layout = styled.div`
@@ -59,13 +65,37 @@ const DetailPanel = styled.div`
 `;
 
 function TaxonomyPage(): React.JSX.Element {
+    const [searchParams, setSearchParams] = useSearchParams();
+    // Other pages link to a record with ?code=<node code or display code>.
+    const linkedCode = resolveNodeReference(searchParams.get('code'))?.code ?? null;
     const [query, setQuery] = useState('');
     const [domain, setDomain] = useState('');
-    const [selectedCode, setSelectedCode] = useState<string | null>(null);
-    const [expandedCodes, setExpandedCodes] = useState<Set<string>>(new Set());
+    const [selectedCode, setSelectedCode] = useState<string | null>(linkedCode);
+    const [expandedCodes, setExpandedCodes] = useState<Set<string>>(
+        () => new Set(linkedCode ? treeAncestorCodes(linkedCode) : [])
+    );
+    const treePanelRef = useRef<HTMLDivElement>(null);
 
     const visibleTree = useMemo(() => filterTree(taxonomyTree, query, domain), [query, domain]);
     const selectedNode = selectedCode ? getNode(selectedCode) ?? null : null;
+
+    // Follow deep links that arrive while the page is already open, and bring
+    // the linked record into view in the tree.
+    useEffect(() => {
+        if (!linkedCode) return undefined;
+        setSelectedCode(linkedCode);
+        setExpandedCodes((previous) => new Set([...previous, ...treeAncestorCodes(linkedCode)]));
+        const frame = requestAnimationFrame(() => {
+            const item = treePanelRef.current?.querySelector(`[id="${CSS.escape(linkedCode)}"]`);
+            item?.scrollIntoView?.({ block: 'center' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [linkedCode]);
+
+    const handleSelect = (code: string): void => {
+        setSelectedCode(code);
+        setSearchParams({ code }, { replace: true });
+    };
 
     const handleToggleExpansion = (code: string): void => {
         setExpandedCodes((previous) => {
@@ -79,9 +109,16 @@ function TaxonomyPage(): React.JSX.Element {
         });
     };
 
-    return (
-        <div>
-            <Heading level={2}>Taxonomy Explorer</Heading>
+    const view = searchParams.get('view') === 'sunburst' ? 'sunburst' : 'tree';
+    const setView = (next: string) => {
+        const params = new URLSearchParams(searchParams);
+        ['view', 'focus', 'color', 'value', 'size'].forEach((key) => params.delete(key));
+        if (next === 'sunburst') params.set('view', 'sunburst');
+        setSearchParams(params, { replace: true });
+    };
+
+    const treeContent = (
+        <>
             <P>
                 Browse the LATCH TAX07 taxonomy: domains, groups and current instance records. Search
                 or filter by domain, then select a record to see its full detail.
@@ -110,7 +147,7 @@ function TaxonomyPage(): React.JSX.Element {
                 </ControlGroup>
             </Toolbar>
             <Layout>
-                <TreePanel>
+                <TreePanel ref={treePanelRef}>
                     {visibleTree.length === 0 ? (
                         <Message type="info">
                             <P>No taxonomy records match the current search and filter.</P>
@@ -124,7 +161,7 @@ function TaxonomyPage(): React.JSX.Element {
                                     expandedCodes={expandedCodes}
                                     selectedCode={selectedCode}
                                     onToggleExpansion={handleToggleExpansion}
-                                    onSelect={setSelectedCode}
+                                    onSelect={handleSelect}
                                 />
                             ))}
                         </Tree>
@@ -134,6 +171,25 @@ function TaxonomyPage(): React.JSX.Element {
                     <TaxonomyDetailPanel node={selectedNode} />
                 </DetailPanel>
             </Layout>
+        </>
+    );
+
+    return (
+        <div>
+            <Heading level={2}>Taxonomy Explorer</Heading>
+            <TabLayout activePanelId={view} onChange={(_event, data) => setView(String(data.activePanelId))}>
+                <TabLayout.Panel label="Tree explorer" panelId="tree">
+                    {treeContent}
+                </TabLayout.Panel>
+                <TabLayout.Panel label="Sunburst" panelId="sunburst">
+                    <P>
+                        The TAX terms as rings, domain outwards. Each arc is sized by the terms at the ends of its branches
+                        (or the current records beneath it); select one to zoom in, the centre to zoom out. The panel lists
+                        the same rings.
+                    </P>
+                    <SunburstExplorer config={TAX_SUNBURST} />
+                </TabLayout.Panel>
+            </TabLayout>
         </div>
     );
 }

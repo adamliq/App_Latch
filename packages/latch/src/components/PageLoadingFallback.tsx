@@ -2,13 +2,14 @@ import React from 'react';
 import WaitSpinner from '@splunk/react-ui/WaitSpinner';
 import styled from 'styled-components';
 import { variables } from '@splunk/themes';
+import { mutedText } from '../theme';
 
 const Wrapper = styled.div`
     display: flex;
     align-items: center;
     gap: ${variables.spacingMedium};
     padding: calc(${variables.spacing} * 4);
-    color: ${variables.contentColorMuted};
+    color: ${mutedText};
 `;
 
 function PageLoadingFallback(): React.JSX.Element {

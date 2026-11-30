@@ -22,6 +22,7 @@ import {
 } from '../services/sourceCatalogueService';
 import type { SourceCatalogueRecord } from '../types/sourceCatalogue';
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
     display: flex;
@@ -37,7 +38,8 @@ const Toolbar = styled.div`
 const PAGE_SIZE = 10;
 
 function SourceCataloguePage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const linkedQuery = useLinkParam('q');
+    const [query, setQuery] = useState(linkedQuery);
     const [category, setCategory] = useState('');
     const [priority, setPriority] = useState('');
     const [page, setPage] = useState(1);
@@ -200,15 +202,19 @@ function SourceCataloguePage(): React.JSX.Element {
                                     </Table.Caption>
                                     <Table.Head>
                                         <Table.HeadCell>Event category</Table.HeadCell>
-                                        <Table.HeadCell>Importance</Table.HeadCell>
+                                        <Table.HeadCell>Priority</Table.HeadCell>
                                         <Table.HeadCell>Required event type</Table.HeadCell>
+                                        <Table.HeadCell>MITRE ATT&amp;CK data component</Table.HeadCell>
+                                        <Table.HeadCell>Splunk CIM</Table.HeadCell>
                                     </Table.Head>
                                     <Table.Body>
                                         {selectedEventTypes.map((eventType) => (
-                                            <Table.Row key={eventType.eventCategory}>
+                                            <Table.Row key={eventType.splitEventTypeId}>
                                                 <Table.Cell>{eventType.eventCategory}</Table.Cell>
-                                                <Table.Cell>{eventType.importance}</Table.Cell>
+                                                <Table.Cell>{eventType.priority}</Table.Cell>
                                                 <Table.Cell>{eventType.requiredEventType}</Table.Cell>
+                                                <Table.Cell>{eventType.mitreDataComponent}</Table.Cell>
+                                                <Table.Cell>{eventType.splunkCim}</Table.Cell>
                                             </Table.Row>
                                         ))}
                                     </Table.Body>

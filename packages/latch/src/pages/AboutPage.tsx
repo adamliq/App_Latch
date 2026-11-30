@@ -2,7 +2,6 @@ import React from 'react';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import DefinitionList from '@splunk/react-ui/DefinitionList';
-import Message from '@splunk/react-ui/Message';
 import * as splunkConfig from '@splunk/splunk-utils/config';
 
 import { renderDefinitionRows } from '../components/DefinitionRows';
@@ -26,22 +25,26 @@ function AboutPage(): React.JSX.Element {
 
             <Heading level={3}>Data source</Heading>
             <P>
-                All content in this app — the taxonomy, source catalogue, logging patterns and
-                health-check definitions — is bundled with the app as static reference data. No
-                external network calls, credentials, or Splunk indexes are required to use it.
+                All content in this app — the taxonomy, catalogues, patterns, health checks, reference
+                articles and calculator models — is bundled with the app as static reference data,
+                extracted from the upstream LATCH tool. Calculators and tools run entirely in your
+                browser: no external network calls, credentials, or Splunk indexes are required.
+            </P>
+            <P>
+                Work you enter is kept in this browser&apos;s local storage only, never sent to Splunk or
+                anywhere else: the S3 &amp; Federated Search cost calculator&apos;s inputs and saved
+                scenarios, the logging pattern advisor&apos;s implementation checklists, the component ports
+                matrix&apos;s custom ports, the input coverage trackers and the onboarding journey tracker.
+                Each tool&apos;s export downloads a file you choose to keep.
             </P>
 
-            <Heading level={3}>Known limitations in this release</Heading>
-            <Message type="info">
-                <P>
-                    This release focuses on the taxonomy browser, source catalogue, logging pattern
-                    reference and health-check catalogue. The interactive viability-assessment
-                    calculator, logging-pattern advisor wizard, assurance rollup dashboard, CMEI
-                    scoring assessments, and prompt library from the original reference tool are not
-                    yet ported to this Splunk UI Toolkit app and are planned for a future release.
-                    See RELEASE_NOTES.md for details.
-                </P>
-            </Message>
+            <Heading level={3}>Coverage of the upstream tool</Heading>
+            <P>
+                Every page and interactive tool of the upstream tool is available, including search
+                across all pages, the onboarding journey map and tracker, the component ports matrix
+                tools, the advisor&apos;s report exports, the input coverage trackers and the taxonomy
+                sunbursts. See the release notes packaged with this app for the details.
+            </P>
 
             <Heading level={3}>Support and feedback</Heading>
             <P>

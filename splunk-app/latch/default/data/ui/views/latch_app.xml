@@ -1,4 +1,12 @@
 <?xml version="1.0"?>
-<view template="latch:/templates/latch_app.html" type="html">
+<!--
+    `pages/splunk_ui_app.html` is a platform-provided template (not an
+    app-authored Mako file): as of Splunk Enterprise 10.4, custom Mako
+    templates under appserver/templates/ are deprecated, and current SUIT
+    apps (per @splunk/create >= 11.0.0) reference this shared template
+    instead. It resolves the compiled entry bundle at
+    appserver/static/pages/<view-name>.js by this view's own name ("latch_app").
+-->
+<view template="pages/splunk_ui_app.html" type="html">
     <label>Latch</label>
 </view>

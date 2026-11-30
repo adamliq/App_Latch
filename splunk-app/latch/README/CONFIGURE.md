@@ -5,15 +5,17 @@
 There is none. Latch is a read-only reference tool over data that ships
 inside the app package — there is no credential to add, endpoint to point at,
 proxy to configure, TLS setting to review, index to choose, or input to
-create. `default/app.conf` sets `is_configured = true` because the app is
-fully usable the moment it is installed.
+create. There is no `setup_view`, so the app is fully usable the moment it
+is installed regardless of the `is_configured` flag (which is `false`, as
+Splunk AppInspect requires for any shipped package — see
+`APPINSPECT.md`).
 
 ## Required capabilities per page
 
-Every page in the app (Home, Taxonomy Explorer, Source Catalogue, Logging
-Patterns, Health Checks, Glossary, About) requires only the ability to view
-the app itself. No page performs a privileged action, so no additional
-Splunk capability is required beyond standard app visibility.
+Every page in the app requires only the ability to view the app itself. No
+page calls a Splunk REST endpoint or performs a privileged action (the REST
+API page only *builds* example requests for you to run elsewhere), so no
+additional Splunk capability is required beyond standard app visibility.
 
 ## If you were expecting a setup page
 

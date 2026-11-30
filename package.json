@@ -1,8 +1,8 @@
 {
   "name": "latch-splunk-app-workspace",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": true,
-  "description": "Development workspace for the Latch Splunk app (SIEM onboarding taxonomy, source catalogue and health-check reference tool).",
+  "description": "Development workspace for the Latch Splunk app (SIEM onboarding taxonomy, assessment calculators and Splunk reference tool).",
   "license": "Apache-2.0",
   "workspaces": [
     "packages/latch"
@@ -18,6 +18,9 @@
     "release": "npm run clean && npm run build && npm run package && npm run validate-release"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.7",
+    "jsdom": "26.1.0",
+    "parse5": "7.3.0",
     "rimraf": "6.1.3",
     "tar": "7.5.20"
   },

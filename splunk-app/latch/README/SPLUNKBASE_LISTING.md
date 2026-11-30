@@ -2,25 +2,43 @@
 
 ## Short description
 
-Browse the LATCH SIEM onboarding taxonomy, source catalogue, logging
-patterns and health checks — a searchable reference tool built with the
-Splunk UI Toolkit.
+Assess, design and assure SIEM data source onboarding: the LATCH taxonomy,
+onboarding calculators, logging patterns, health checks and Splunk reference
+material, built with the Splunk UI Toolkit.
 
 ## Full description
 
-**Latch** turns the LATCH SIEM onboarding and assurance taxonomy into an
-interactive, searchable Splunk app:
+**Latch** turns the LATCH SIEM onboarding and assurance tool into an
+interactive Splunk app, organised the way onboarding work happens:
 
-- **Taxonomy Explorer** — browse the full LATCH TAX07 taxonomy tree.
-- **Source Catalogue** — look up expected events, use cases, and coverage
-  state for common SIEM data sources.
-- **Logging Patterns** — reference approved collection topologies before
-  onboarding a new source.
-- **Health Checks** — the health-check test catalogue used to validate an
-  onboarded source.
-- **Glossary** — definitions for the framework's terminology.
+- **Search** across every page and the records behind them, from the app
+  header.
+- **Assess** — a viability assessment calculator, the Assessment Centre
+  calculators (timestamp and log-format quality, INP, CDC, ICD, cyber
+  value), data source assurance, and the end-to-end onboarding flow with an
+  interactive journey map and a tracker for the log sources and detections
+  you are onboarding.
+- **Patterns & checks** — a logging pattern advisor with an implementation
+  checklist and report exports, the governed logging patterns, the data
+  source catalogue (with MITRE ATT&CK data components and Splunk CIM
+  mappings) and the health-check catalogue.
+- **Calculators** — index sizing, and S3 & Federated Search cost and
+  capacity planning with scenarios, projections and a break-even point.
+- **Taxonomies** — the LATCH TAX07 taxonomy and the Splunk object taxonomy,
+  as trees and as zoomable sunbursts.
+- **Coverage & metrics** — add-on input coverage for Microsoft cloud, AWS,
+  Zscaler and Fortinet, with editable per-tenant, per-account and
+  per-device coverage trackers, and SOC metrics.
+- **Splunk reference** — configuration files (with a `.conf` checker and an
+  effective-configuration explainer), the data pipeline, ports and flows,
+  an interactive component ports matrix (pattern and topology highlights,
+  TLS defaults, your own listener ports, firewall-rule export), roles and
+  capabilities, the REST API, CLI commands and time zones.
+- **Framework & methods** — 101 reference articles, the monitoring
+  effectiveness framework, assessment methodologies, naming convention,
+  standards, a prompt library and the CISA logging questions.
 
-Built with the **Splunk UI Toolkit** (`@splunk/react-ui` 5.12.0) and React
+Built with the **Splunk UI Toolkit** (`@splunk/react-ui` 5.18.1) and React
 18, running natively inside Splunk Web — no external services, no
 credentials, and no configuration required.
 
@@ -34,7 +52,8 @@ credentials, and no configuration required.
 - **Configuration:** none required.
 - **Support:** developer-supported community project — see `SUPPORT.md`.
 - **License:** Apache-2.0.
-- **Privacy:** the app collects, stores, and transmits no data — see
+- **Privacy:** the app collects and transmits no data; the calculators and
+  trackers keep what you enter in the browser's local storage only — see
   `PRIVACY.md`.
 - **Accessibility:** targets WCAG 2.1 AA, built on Splunk UI Toolkit's
   accessible components — see `ACCESSIBILITY.md`.

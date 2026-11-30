@@ -15,7 +15,7 @@ function NotFoundPage(): React.JSX.Element {
             <Heading level={2}>Page not found</Heading>
             <Message type="info">
                 <P>
-                    That page does not exist in {APP_DISPLAY_NAME}. Use the navigation above, or return to{' '}
+                    That page does not exist in {APP_DISPLAY_NAME}. Use the navigation menu, or return to{' '}
                     <Link to="/">Home</Link>.
                 </P>
             </Message>

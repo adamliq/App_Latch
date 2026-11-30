@@ -1,4 +1,5 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import Text from '@splunk/react-ui/Text';
@@ -10,6 +11,7 @@ import Modal from '@splunk/react-ui/Modal';
 import Paginator from '@splunk/react-ui/Paginator';
 import Message from '@splunk/react-ui/Message';
 import DefinitionList from '@splunk/react-ui/DefinitionList';
+import Link from '@splunk/react-ui/Link';
 import ScreenReaderContent from '@splunk/react-ui/ScreenReaderContent';
 import styled from 'styled-components';
 import { variables } from '@splunk/themes';
@@ -17,6 +19,7 @@ import { variables } from '@splunk/themes';
 import { healthCheckRows } from '../services/healthCheckService';
 import type { HealthCheckRow } from '../types/healthCheck';
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import { InternalLink } from '../components/RichContent';
 
 const Toolbar = styled.div`
     display: flex;
@@ -34,17 +37,40 @@ const PAGE_SIZE = 25;
 const inputTypes: string[] = [...new Set(healthCheckRows.map((row) => row.inputType).filter(Boolean))].sort(
     (a, b) => a.localeCompare(b)
 );
+const categories: string[] = [...new Set(healthCheckRows.map((row) => row.category).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b)
+);
 const priorities: string[] = [...new Set(healthCheckRows.map((row) => row.priority).filter(Boolean))].sort(
     (a, b) => a.localeCompare(b)
 );
 
 function HealthChecksPage(): React.JSX.Element {
-    const [query, setQuery] = useState('');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const testParam = searchParams.get('test') ?? '';
+    const linkedRow = useMemo(() => healthCheckRows.find((row) => row.testId === testParam) ?? null, [testParam]);
+    const [query, setQuery] = useState(linkedRow ? linkedRow.testId : '');
     const [inputType, setInputType] = useState('');
+    const [category, setCategory] = useState('');
     const [priority, setPriority] = useState('');
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<HealthCheckRow | null>(null);
     const detailTriggerRef = useRef<HTMLElement | null>(null);
+
+    // Deep link (#/health?test=<Test ID>): show that test and open its details.
+    useEffect(() => {
+        if (!linkedRow) return;
+        setQuery(linkedRow.testId);
+        setInputType('');
+        setCategory('');
+        setPriority('');
+        setPage(1);
+        setSelected(linkedRow);
+    }, [linkedRow]);
+
+    const closeDetail = () => {
+        setSelected(null);
+        if (testParam) setSearchParams({}, { replace: true });
+    };
 
     const filtered = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -52,10 +78,11 @@ function HealthChecksPage(): React.JSX.Element {
             const matchesQuery =
                 !needle || `${row.testName} ${row.testDescription} ${row.testId}`.toLowerCase().includes(needle);
             const matchesInputType = !inputType || row.inputType === inputType;
+            const matchesCategory = !category || row.category === category;
             const matchesPriority = !priority || row.priority === priority;
-            return matchesQuery && matchesInputType && matchesPriority;
+            return matchesQuery && matchesInputType && matchesCategory && matchesPriority;
         });
-    }, [query, inputType, priority]);
+    }, [query, inputType, category, priority]);
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, totalPages);
@@ -93,6 +120,21 @@ function HealthChecksPage(): React.JSX.Element {
                     >
                         <Select.Option label="All input types" value="" />
                         {inputTypes.map((name) => (
+                            <Select.Option key={name} label={name} value={name} />
+                        ))}
+                    </Select>
+                </ControlGroup>
+                <ControlGroup label="Category" labelPosition="left" hideLabel>
+                    <Select
+                        value={category}
+                        onChange={(_event, data) => {
+                            setCategory(String(data.value));
+                            setPage(1);
+                        }}
+                        aria-label="Filter by category"
+                    >
+                        <Select.Option label="All categories" value="" />
+                        {categories.map((name) => (
                             <Select.Option key={name} label={name} value={name} />
                         ))}
                     </Select>
@@ -140,7 +182,7 @@ function HealthChecksPage(): React.JSX.Element {
                                     <Table.Cell>{row.testId}</Table.Cell>
                                     <Table.Cell>{row.inputType}</Table.Cell>
                                     <Table.Cell>{row.testName}</Table.Cell>
-                                    <Table.Cell>{row.testCategory}</Table.Cell>
+                                    <Table.Cell>{row.category}</Table.Cell>
                                     <Table.Cell>{row.priority}</Table.Cell>
                                     <Table.Cell>
                                         <Button
@@ -168,7 +210,7 @@ function HealthChecksPage(): React.JSX.Element {
             {selected && (
                 <Modal
                     open
-                    onRequestClose={() => setSelected(null)}
+                    onRequestClose={closeDetail}
                     returnFocus={detailTriggerRef}
                     style={{ width: '680px' }}
                 >
@@ -179,7 +221,8 @@ function HealthChecksPage(): React.JSX.Element {
                     <Modal.Body>
                         <DefinitionList layout="auto" termWidth="200px">
                             {renderDefinitionRows([
-                                ['Test category', selected.testCategory],
+                                ['Category', selected.category],
+                                ['Subcategory', selected.subcategory],
                                 ['Description', selected.testDescription],
                                 ['Priority', selected.priority],
                                 ['Pass criteria', selected.passCriteria],
@@ -191,8 +234,30 @@ function HealthChecksPage(): React.JSX.Element {
                                     ? [['Lookback window', selected.lookbackWindow] as [string, string]]
                                     : []),
                                 ...(selected.owner ? [['Owner', selected.owner] as [string, string]] : []),
+                                ...(selected.splLibrary
+                                    ? [
+                                          [
+                                              'SPL library reference',
+                                              selected.splLibraryLink ? (
+                                                  <Link to={selected.splLibraryLink} openInNewContext>
+                                                      {selected.splLibrary}
+                                                  </Link>
+                                              ) : (
+                                                  selected.splLibrary
+                                              ),
+                                          ] as [string, React.ReactNode],
+                                    ]
+                                    : []),
+                                ...(selected.personalSplNotes
+                                    ? [['Personal SPL notes', selected.personalSplNotes] as [string, string]]
+                                    : []),
                             ])}
                         </DefinitionList>
+                        <P>
+                            <InternalLink to={`/taxonomy?code=${encodeURIComponent(selected.nodeCode)}`}>
+                                Open in taxonomy
+                            </InternalLink>
+                        </P>
                     </Modal.Body>
                 </Modal>
             )}

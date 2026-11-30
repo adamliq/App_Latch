@@ -20,6 +20,8 @@ export interface TaxonomyNode {
     nodeType: 'taxonomy' | 'group' | 'instance';
     entryCount: number;
     fields: Record<string, string | number>;
+    /** Splunk object taxonomy codes the term relates to. */
+    relatedSot?: string[];
 }
 
 /** A taxonomy node plus its resolved children, used to render the tree control. */

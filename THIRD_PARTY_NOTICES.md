@@ -18,11 +18,11 @@ reproducibly with `npm ci`.
 | @babel/core | 7.29.7 | MIT | No (build tool) |
 | @splunk/babel-preset | 4.0.0 | Apache-2.0 | No (build tool) |
 | @splunk/eslint-config | 6.0.0 | Apache-2.0 | No (lint tool) |
-| @splunk/react-icons | 5.13.0 | Apache-2.0 | Yes |
-| @splunk/react-page | 8.3.1 | Apache-2.0 | Yes |
-| @splunk/react-ui | 5.12.0 | Apache-2.0 | Yes |
-| @splunk/splunk-utils | 4.0.0 | Apache-2.0 | Yes |
-| @splunk/themes | 1.9.0 | Apache-2.0 | Yes |
+| @splunk/react-icons | 5.17.0 | Apache-2.0 | Yes |
+| @splunk/react-page | 8.5.0 | Apache-2.0 | Yes |
+| @splunk/react-ui | 5.18.1 | Apache-2.0 | Yes |
+| @splunk/splunk-utils | 4.2.0 | Apache-2.0 | Yes |
+| @splunk/themes | 1.13.1 | Apache-2.0 | Yes |
 | @splunk/webpack-configs | 7.0.3 | Apache-2.0 | No (build tool) |
 | @testing-library/jest-dom | 6.9.1 | MIT | No (test tool) |
 | @testing-library/react | 16.3.2 | MIT | No (test tool) |
@@ -47,19 +47,26 @@ reproducibly with `npm ci`.
 | webpack-cli | 5.1.4 | MIT | No (build tool) |
 | webpack-merge | 6.0.1 | MIT | No (build tool) |
 
-Two transitive dependencies of `@splunk/react-ui` end up partially present
-in the compiled bundle because SUIT components import small parts of them
-internally: **lodash** (MIT) and **prop-types** (MIT). Neither is a direct
-dependency of this project; both are documented in
-`splunk-app/latch/README/THIRD_PARTY_COMPONENTS.md` since that file
-describes what's actually shipped.
+The runtime dependencies above also pull transitive packages into the
+compiled bundle (for example `@react-spring/*` and `@dnd-kit/*` via SUIT
+components, `@remix-run/router` via React Router, and `scheduler` via React
+DOM). None is a direct dependency of this project; the complete list of what
+ships, with versions and licenses, is in
+`splunk-app/latch/README/THIRD_PARTY_COMPONENTS.md`.
 
 ## Root workspace tooling
 
+Used only by the repository's scripts (packaging, upstream extraction and
+golden-fixture generation, which runs upstream's own code in jsdom); none
+ships in the package.
+
 | Package | Version | License |
 | --- | --- | --- |
-| rimraf | 6.1.3 | ISC |
-| tar | 7.5.20 | ISC |
+| @babel/parser | 7.29.7 | MIT |
+| jsdom | 26.1.0 | MIT |
+| parse5 | 7.3.0 | MIT |
+| rimraf | 6.1.3 | BlueOak-1.0.0 |
+| tar | 7.5.20 | BlueOak-1.0.0 |
 
 ## Dependency-update process
 

@@ -1,6 +1,6 @@
 {
   "name": "@latch/splunk-app-frontend",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Splunk UI Toolkit (SUIT) frontend for the Latch SIEM onboarding and assurance taxonomy app.",
   "license": "Apache-2.0",
@@ -14,11 +14,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@splunk/react-icons": "5.13.0",
-    "@splunk/react-page": "8.3.1",
-    "@splunk/react-ui": "5.12.0",
-    "@splunk/splunk-utils": "4.0.0",
-    "@splunk/themes": "1.9.0",
+    "@splunk/react-icons": "5.17.0",
+    "@splunk/react-page": "8.5.0",
+    "@splunk/react-ui": "5.18.1",
+    "@splunk/splunk-utils": "4.2.0",
+    "@splunk/themes": "1.13.1",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-router-dom": "6.30.4",
