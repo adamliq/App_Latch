@@ -15,6 +15,7 @@ outbound network calls.
 ```
 package.json                 Workspace root (build/test/package orchestration)
 scripts/                      clean / build / package / validate-release / data-extraction scripts
+releases/                     Published .spl packages, with checksums and their AppInspect results
 packages/latch/               SUIT frontend source (React + TypeScript, built with webpack)
 splunk-app/latch/             The Splunk app itself — this directory is what gets packaged
 SplunkTaxonomy-*.html         Original static HTML tool this app is derived from (kept for reference)
@@ -42,6 +43,11 @@ specific, narrowly-matched SLIM finding is treated as non-fatal.
 Install the resulting `release/latch-<version>.spl` into Splunk Enterprise
 or Splunk Cloud Platform as you would any other app. See
 `splunk-app/latch/README/INSTALL.md` for details.
+
+Published packages are committed under `releases/`, each with its SHA-256
+checksum and the AppInspect (including Splunk Cloud) and SLIM results it
+passed; see `releases/README.md`. The `release/` folder, by contrast, is
+build output: git ignores it and every build empties it.
 
 ## What was ported from the original tool, and what wasn't (yet)
 
