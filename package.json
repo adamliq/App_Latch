@@ -1,8 +1,8 @@
 {
   "name": "latch-splunk-app-workspace",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Development workspace for the Latch Splunk app (SIEM onboarding taxonomy, assessment calculators and Splunk reference tool).",
+  "description": "Development workspace for the LATCH Splunk app (SIEM onboarding taxonomy, assessment calculators and Splunk reference tool).",
   "license": "Apache-2.0",
   "workspaces": [
     "packages/latch"

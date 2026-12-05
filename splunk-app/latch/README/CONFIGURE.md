@@ -2,7 +2,7 @@
 
 ## Initial setup
 
-There is none. Latch is a read-only reference tool over data that ships
+There is none. LATCH is a read-only reference tool over data that ships
 inside the app package — there is no credential to add, endpoint to point at,
 proxy to configure, TLS setting to review, index to choose, or input to
 create. There is no `setup_view`, so the app is fully usable the moment it
@@ -22,6 +22,6 @@ additional Splunk capability is required beyond standard app visibility.
 Earlier drafts of this document template assumed the app would call an
 external SIEM or ticketing API and need credential/endpoint/proxy/TLS
 configuration and a "Test Connection" workflow. That does not apply here:
-this release of Latch has no external integration. If a future release adds
+this release of LATCH has no external integration. If a future release adds
 one (see `RELEASE_NOTES.md` for the roadmap), this file will be updated to
 describe its setup page.

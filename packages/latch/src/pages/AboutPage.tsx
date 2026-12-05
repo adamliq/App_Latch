@@ -1,15 +1,33 @@
 import React from 'react';
+import styled from 'styled-components';
 import Heading from '@splunk/react-ui/Heading';
 import P from '@splunk/react-ui/Paragraph';
 import DefinitionList from '@splunk/react-ui/DefinitionList';
 import * as splunkConfig from '@splunk/splunk-utils/config';
+import { variables } from '@splunk/themes';
 
 import { renderDefinitionRows } from '../components/DefinitionRows';
+import brand from '../data/generated/brand.json';
 import { APP_DISPLAY_NAME, APP_VERSION, APP_VENDOR, APP_DESCRIPTION } from '../appInfo';
+
+/** Sets each section apart: SUIT's headings and paragraphs carry no space of their own here. */
+const Page = styled.div`
+    max-width: 90ch;
+
+    && h2 {
+        margin-bottom: ${variables.spacingSmall};
+    }
+    && h3 {
+        margin: ${variables.spacingXLarge} 0 ${variables.spacingSmall};
+    }
+    && p {
+        margin: 0 0 ${variables.spacingSmall};
+    }
+`;
 
 function AboutPage(): React.JSX.Element {
     return (
-        <div>
+        <Page>
             <Heading level={2}>About {APP_DISPLAY_NAME}</Heading>
             <P>{APP_DESCRIPTION}</P>
 
@@ -17,6 +35,7 @@ function AboutPage(): React.JSX.Element {
             <DefinitionList layout="auto" termWidth="220px">
                 {renderDefinitionRows([
                     ['App version', APP_VERSION],
+                    ['Content release', `${brand.wordmark} ${brand.release}`],
                     ['Vendor', APP_VENDOR],
                     ['Splunk version', splunkConfig.versionLabel || 'Unavailable'],
                     ['Splunk build', String(splunkConfig.buildNumber ?? 'Unavailable')],
@@ -27,8 +46,9 @@ function AboutPage(): React.JSX.Element {
             <P>
                 All content in this app — the taxonomy, catalogues, patterns, health checks, reference
                 articles and calculator models — is bundled with the app as static reference data,
-                extracted from the upstream LATCH tool. Calculators and tools run entirely in your
-                browser: no external network calls, credentials, or Splunk indexes are required.
+                extracted from the LATCH web page at the content release shown above. Calculators and
+                tools run entirely in your browser: no external network calls, credentials, or Splunk
+                indexes are required.
             </P>
             <P>
                 Work you enter is kept in this browser&apos;s local storage only, never sent to Splunk or
@@ -51,7 +71,7 @@ function AboutPage(): React.JSX.Element {
                 See the SUPPORT.md and TROUBLESHOOTING.md files packaged with this app for how to
                 get help, and SECURITY.md for how to report a security or accessibility issue.
             </P>
-        </div>
+        </Page>
     );
 }
 

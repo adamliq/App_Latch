@@ -5,7 +5,7 @@ import Link from '@splunk/react-ui/Link';
 import { mixins, variables } from '@splunk/themes';
 
 import type { RichNode, RichProps } from '../types/richContent';
-import { mutedText } from '../theme';
+import { brandAccentText, mutedText } from '../theme';
 
 /**
  * Renders the static content extracted from the upstream HTML tool (see
@@ -394,6 +394,9 @@ export const RichContentRoot = styled.div`
         /* The card's own text ends in "↗"; the link's screen-reader note still says it opens a new window. */
         > span[aria-hidden='true'] { display: none; }
     }
+    /* The home page's capability cards: their titles' initials spell LATCH, picked out as on the web page. */
+    .rc-feature > strong { ${mixins.typography('title5')}; }
+    .rc-feature > strong::first-letter { color: ${brandAccentText}; }
     .rc-pill {
         display: inline-block;
         ${mixins.typography('smallBody')};
@@ -494,6 +497,11 @@ export const RichContentRoot = styled.div`
         > div > :last-child { margin-bottom: 0; }
     }
     li.rc-step + li.rc-step { margin-top: 0; }
+    /* The home page's "Start here" path: its steps side by side where there is room. */
+    ol.rc-steps.rc-steps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
     /* A step that is a link: its title, then its description. */
     .rc-step > a { display: block; text-decoration: none; }
     .rc-step > a > :is(strong, span) { display: block; }

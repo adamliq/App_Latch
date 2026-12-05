@@ -1572,6 +1572,104 @@ function globalSearchMatching() {
     console.log(`global search fuzzy matches: ${matches.filter((m) => m[2]).length}/${matches.length} true`);
 }
 
+/**
+ * The naming convention's name validator: upstream's validateNamingValue run
+ * on its own page elements, for every pattern's example, blank and broken
+ * names, and every example against every pattern.
+ */
+function namingValidator() {
+    // eslint-disable-next-line global-require
+    const { JSDOM } = require('jsdom');
+    const { window } = new JSDOM(
+        '<!DOCTYPE html><body><select id="namingPatternType"></select><input id="namingValue"><div id="namingValidationResult"></div></body>'
+    );
+    const { document } = window;
+    const fns = upstream.evaluateBindings(upstream.dependencyClosure(['validateNamingValue', 'namingPatterns']), { document });
+    const select = document.getElementById('namingPatternType');
+    const input = document.getElementById('namingValue');
+    const result = document.getElementById('namingValidationResult');
+    // As upstream fills its select.
+    Object.entries(fns.namingPatterns).forEach(([key, pattern]) => {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = pattern.label;
+        select.appendChild(option);
+    });
+    const run = (key, value) => {
+        select.value = key;
+        input.value = value;
+        fns.validateNamingValue();
+        const tone = ['good', 'bad'].find((name) => result.classList.contains(name)) || '';
+        return { tone, text: result.textContent };
+    };
+    const keys = Object.keys(fns.namingPatterns);
+    const cases = [];
+    keys.forEach((key) => {
+        const { example } = fns.namingPatterns[key];
+        [example, '', '   ', `  ${example}  `, `${example}x`, example.toLowerCase(), example.toUpperCase(), example.replace(/[-_:]/, ' '), '<b>&"x"</b>'].forEach((value) =>
+            cases.push({ key, value, ...run(key, value) })
+        );
+    });
+    // Every example against every pattern: which it satisfies.
+    const matrix = keys.map((key) => keys.map((other) => (run(key, fns.namingPatterns[other].example).tone === 'good' ? '1' : '0')).join(''));
+    write('upstream-naming-validator', {
+        // The name upstream's input opens with.
+        defaultName: upstream.attr(upstream.getElementById('namingValue'), 'value'),
+        keys,
+        cases,
+        matrix,
+    });
+}
+
+/**
+ * The CLI commands page: upstream's initSplunkBin and binFilter run on its own
+ * table in jsdom: each row's command, caution badge and copyable commands,
+ * the A-Z index, and which commands a search leaves.
+ */
+function cliCommands() {
+    // eslint-disable-next-line global-require
+    const { JSDOM } = require('jsdom');
+    // eslint-disable-next-line global-require
+    const parse5 = require('parse5');
+    const { window } = new JSDOM(`<!DOCTYPE html><body>${parse5.serializeOuter(upstream.getElementById('splunkBinSection'))}</body>`);
+    const { document } = window;
+    const fns = upstream.evaluateBindings(upstream.dependencyClosure(['initSplunkBin', 'binFilter', 'binRows']), {
+        document,
+        window,
+        NodeFilter: window.NodeFilter,
+        navigator: {},
+        location: { hash: '' },
+        URLSearchParams,
+        setTimeout: () => 0,
+        requestAnimationFrame: () => 0,
+    });
+    fns.initSplunkBin();
+    const rows = fns.binRows.map((r) => {
+        const caution = r.tr.querySelector('.bin-caution');
+        return {
+            command: r.command,
+            text: r.text,
+            caution: caution ? caution.getAttribute('title') : null,
+            link: r.tr.querySelector('a.bin-link').getAttribute('href'),
+            commands: [...r.tr.querySelectorAll('.bin-cmd code')].map((code) => code.textContent),
+            copyLabels: [...r.tr.querySelectorAll('.bin-copy')].map((button) => button.getAttribute('aria-label')),
+        };
+    });
+    const index = [...document.querySelectorAll('#binIndex a')].map((a) => ({ text: a.textContent, href: a.getAttribute('href') }));
+    const box = document.getElementById('binSearch');
+    const searches = ['', 'clean', 'index', 'removes', 'Removes', 'cluster-bundle', 'SPLUNK_HOME', '  apply  ', 'Add', 'copy', 'zzz-nothing', '-auth', 'kvstore', '1.'].map((query) => {
+        box.value = query;
+        fns.binFilter();
+        return {
+            query,
+            shown: fns.binRows.filter((r) => !r.tr.hidden).map((r) => r.command),
+            count: document.getElementById('binCount').textContent,
+            indexShown: [...document.querySelectorAll('#binIndex a')].filter((a) => !a.hidden).map((a) => a.textContent),
+        };
+    });
+    write('upstream-cli-commands', { rows, index, searches });
+}
+
 restApiRequests();
 rolesAudit();
 assuranceRecords();
@@ -1587,3 +1685,5 @@ portsMatrixGrid();
 coverageTrackers();
 journeyFixtures();
 sunburstTrees();
+namingValidator();
+cliCommands();

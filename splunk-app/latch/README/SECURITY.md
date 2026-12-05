@@ -2,7 +2,7 @@
 
 ## Summary
 
-Latch is a static, read-only reference UI. It has no backend component (no
+LATCH is a static, read-only reference UI. It has no backend component (no
 REST handler, modular input, custom search command, or KV Store collection),
 stores no credentials, makes no outbound network calls, and does not write
 to any Splunk index. This significantly shrinks its attack surface relative

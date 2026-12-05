@@ -23,6 +23,40 @@ export const accentText = pick({
 });
 
 /**
+ * The web page's header colours. The header is a brand surface, not a theme
+ * surface: navy with white text in the light and the dark theme alike, as on
+ * the page. On the navy, the version badge's text is 12.8:1 and the
+ * tagline's 9.3:1.
+ */
+export const BRAND_NAVY = '#0f2034';
+export const BRAND_ON_NAVY = '#ffffff';
+export const BRAND_ON_NAVY_SOFT = '#dbe4f0';
+export const BRAND_ON_NAVY_MUTED = '#b7c3d9';
+
+/**
+ * The web page's purple accent (its eyebrow text and the initials that spell
+ * LATCH): #7030a0 is 8:1 on white and at least 7:1 on the hero's wash and
+ * the page grey; the dark themes take a lighter step of the same hue, at
+ * least 8:1 on their surfaces.
+ */
+export const brandAccentText = pick({
+    enterprise: { light: '#7030a0', dark: '#cbaeee' },
+    prisma: { light: '#7030a0', dark: '#cbaeee' },
+});
+
+/** The home page's hero: the page's light wash, or the dark themes' own surface with a hint of the same purple. */
+export const heroBackground = pick({
+    enterprise: {
+        light: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 58%, #eef2ff 100%)',
+        dark: 'linear-gradient(135deg, #171d21 0%, #1a1f26 58%, #221f33 100%)',
+    },
+    prisma: {
+        light: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 58%, #eef2ff 100%)',
+        dark: 'linear-gradient(135deg, #171d21 0%, #1a1f26 58%, #221f33 100%)',
+    },
+});
+
+/**
  * CollapsiblePanel descriptions. An open panel's header is darker than a
  * closed one's: #dadee3 in the enterprise light theme, where SUIT's
  * description grey (#5c6773) is 4.3:1, and #3b4148 in enterprise dark, where

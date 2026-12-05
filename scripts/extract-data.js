@@ -683,6 +683,19 @@ function main() {
     writeJson('s3-calculator.json', s3);
     console.log(`s3-calculator.json: ${s3.fields.length} fields`);
 
+    // The naming convention's name validator: each governed pattern as its
+    // expression's source and flags (JSON has no regular expressions).
+    const namingPatterns = Object.entries(upstream.evaluateBinding('namingPatterns')).map(([key, pattern]) => ({
+        key,
+        label: pattern.label,
+        example: pattern.example,
+        pattern: pattern.regex.source,
+        flags: pattern.regex.flags,
+        help: pattern.help,
+    }));
+    writeJson('naming-patterns.json', namingPatterns);
+    console.log(`naming-patterns.json: ${namingPatterns.length} patterns`);
+
     console.log('Done.');
 }
 

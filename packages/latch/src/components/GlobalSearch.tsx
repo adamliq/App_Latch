@@ -7,8 +7,9 @@ import ScreenReaderContent from '@splunk/react-ui/ScreenReaderContent';
 import { MIN_QUERY, matchRange, runSearch } from '../services/globalSearch';
 import type { SearchDomain, SearchPage } from '../services/globalSearch';
 
+/** Fills the slot the header gives it. */
 const Wrap = styled.div`
-    width: min(420px, 100%);
+    width: 100%;
 `;
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

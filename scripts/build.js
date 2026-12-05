@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Repeatable production build for the Latch Splunk app.
+ * Repeatable production build for the LATCH Splunk app.
  *
  * Runs lint, type-checking and tests, then produces a production webpack
  * build, verifies the output is free of development artefacts, and writes a
@@ -177,7 +177,7 @@ async function main() {
     const bundleFilename = findMainBundleFilename(stats);
     await step('Write build manifest', () => writeBuildManifest(version, bundleFilename));
 
-    console.log(`\nBuild complete for Latch v${version}.`);
+    console.log(`\nBuild complete for LATCH v${version}.`);
 }
 
 main().catch((error) => {

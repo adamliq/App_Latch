@@ -8,5 +8,5 @@
     appserver/static/pages/<view-name>.js by this view's own name ("latch_app").
 -->
 <view template="pages/splunk_ui_app.html" type="html">
-    <label>Latch</label>
+    <label>LATCH</label>
 </view>

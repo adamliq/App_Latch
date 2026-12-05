@@ -105,7 +105,7 @@ function AppNav(): React.JSX.Element {
     const trailing = appRoutes.filter((r) => r.group === null && !leadingRouteKeys.includes(r.key));
 
     return (
-        <nav aria-label="Latch">
+        <nav aria-label="Main menu">
             <NavItems routes={leading} activeKey={activeRoute?.key} />
             <GroupPanels>
                 {navGroups.map((group) => {

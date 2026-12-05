@@ -42,7 +42,7 @@ collection — the app has no backend component at all.
 1. Copy or extract `latch-<version>.spl` so that its single top-level
    `latch/` directory lands at `$SPLUNK_HOME/etc/apps/latch`.
 2. Restart Splunk Web (`splunk restart splunkweb`), or the whole instance.
-3. The app appears in the app list as **Latch**.
+3. The app appears in the app list as **LATCH**, with the LATCH logo.
 
 ## Search head cluster deployment
 

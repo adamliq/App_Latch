@@ -8,7 +8,7 @@ material, built with the Splunk UI Toolkit.
 
 ## Full description
 
-**Latch** turns the LATCH SIEM onboarding and assurance tool into an
+**LATCH** turns the LATCH SIEM onboarding and assurance web page into an
 interactive Splunk app, organised the way onboarding work happens:
 
 - **Search** across every page and the records behind them, from the app

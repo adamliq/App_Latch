@@ -52,6 +52,11 @@ available from each package's own repository; none requires separate
 distribution beyond the attribution this file provides. No component listed here is
 modified from its published form.
 
+**Images.** The LATCH logo (Splunk's app icons, the header and the home
+page) and the header's corner icon are the LATCH web page's own images,
+taken from it by `scripts/extract-brand.js`; they are not third-party
+artwork.
+
 For the complete development-time dependency list (build tooling, test
 libraries, linters — none of which ship in this package), see the
 repository root `THIRD_PARTY_NOTICES.md`.

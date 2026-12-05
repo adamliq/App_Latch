@@ -7,7 +7,7 @@ import { appRoutes, navGroups } from './routes';
 import pagePaths from './routing/pagePaths.json';
 
 function sidebar(): HTMLElement {
-    return screen.getByRole('navigation', { name: 'Latch' });
+    return screen.getByRole('navigation', { name: 'Main menu' });
 }
 
 describe('App', () => {
@@ -17,7 +17,7 @@ describe('App', () => {
 
     it('renders the Home page by default with an accessible page heading', async () => {
         render(<App />);
-        expect(await screen.findByRole('heading', { level: 1, name: 'Latch' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { level: 1, name: 'LATCH' })).toBeInTheDocument();
         expect(
             await screen.findByRole('heading', { level: 2, name: 'LATCH turns log onboarding into a governed decision path.' })
         ).toBeInTheDocument();

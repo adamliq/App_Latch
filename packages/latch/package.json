@@ -1,8 +1,8 @@
 {
   "name": "@latch/splunk-app-frontend",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Splunk UI Toolkit (SUIT) frontend for the Latch SIEM onboarding and assurance taxonomy app.",
+  "description": "Splunk UI Toolkit (SUIT) frontend for the LATCH SIEM onboarding and assurance taxonomy app.",
   "license": "Apache-2.0",
   "scripts": {
     "build": "NODE_ENV=production webpack --bail",

@@ -11,7 +11,7 @@ import PageLoadingFallback from '../components/PageLoadingFallback';
 import RichContent, { countTableRows, useHighlight, useScrollToSection, withoutElementIds } from '../components/RichContent';
 import { useAsyncResource } from '../hooks/useAsyncResource';
 import { loadStaticPage } from '../services/staticContentService';
-import type { RichNode } from '../types/richContent';
+import type { RichNode, StaticPageContent } from '../types/richContent';
 import { useLinkParam } from '../routing/useLinkParam';
 
 const Toolbar = styled.div`
@@ -44,6 +44,8 @@ interface StaticContentPageProps {
     children?: React.ReactNode;
     /** Overrides the extracted page title (e.g. to match the navigation label). */
     title?: string;
+    /** Replaces the standard title block (e.g. the home page's hero); given the extracted page. */
+    renderHeader?: (page: StaticPageContent) => React.ReactNode;
     /** Drops top-level body nodes a page re-implements itself. */
     bodyFilter?: (node: RichNode) => boolean;
     /**
@@ -66,6 +68,7 @@ function StaticContentPage({
     slots,
     children,
     title,
+    renderHeader,
     bodyFilter,
     renderBody,
     omitIds,
@@ -90,7 +93,11 @@ function StaticContentPage({
     const counts = rowFilter ? countTableRows(body, query.trim()) : null;
     return (
         <div>
-            <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} slots={slots} />
+            {renderHeader ? (
+                renderHeader(page)
+            ) : (
+                <PageHeader eyebrow={page.eyebrow} title={title ?? page.title} summary={page.summary} slots={slots} />
+            )}
             {children}
             {rowFilter && counts && (
                 <Toolbar>

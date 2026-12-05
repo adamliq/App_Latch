@@ -1,5 +1,78 @@
 # Release notes
 
+## 1.4.0
+
+Brings the app's title and images in line with the LATCH web page it is
+ported from (`adamliq/Splunk_Taxonomy`, same source snapshot as 1.1.0 to
+1.3.0: the page's release v2026.11.08 · build 183), and ports two tools that
+a page-by-page comparison with the web page found missing.
+
+**Title and images, as the web page's:**
+
+- The app is named **LATCH** (it was "Latch") wherever Splunk shows its
+  name, and the browser tab's title is the web page's: "LATCH — SIEM
+  Onboarding & Assurance".
+- The app's header is the web page's header: its corner icon, the LATCH
+  logo and wordmark (the link home), a version badge, the tagline "SIEM
+  Onboarding & Assurance" and search, on the page's navy in both the light
+  and the dark theme. The version badge shows this app's version; its
+  tooltip, the home page and About also give the web page release the
+  content comes from. Splunk's own grey app bar is no longer shown above it:
+  for this single-view app it only repeated the name.
+- Splunk's app icons and app-bar logo are now the LATCH logo. Until this
+  release they were placeholders (a white "L" on navy) left from 1.0.0.
+- The home page has the web page's hero, with the logo.
+- All of this is generated from the web page by a new script,
+  `scripts/extract-brand.js`, so it follows the page when the source is
+  refreshed. It reads the page's title, wordmark, tagline, release, logo and
+  corner icon, and scales the logo to Splunk's icon sizes itself
+  (`scripts/lib/png.js`), with no image library. It replaces the placeholder
+  generator.
+
+**Home page:** the sixth at-a-glance tile (onboarding steps, with its stages
+and gates) is back, each tile carries the web page's chevron, the initials
+of the four capability cards that spell LATCH are picked out, and "Start
+here" lays its six steps out side by side instead of in one tall column.
+
+**Two tools ported:**
+
+- **Naming convention: name validator.** Choose an object type, type a
+  proposed name, and see at once whether it matches that governed pattern,
+  or what a valid name needs. In earlier releases the page showed the
+  validator's heading with nothing under it.
+- **CLI commands:** an A-Z index of the commands, a **Copy** button for each
+  example command, a shareable link per command (`?command=clean` opens the
+  page at that row), and a **Removes** badge on commands whose own examples
+  say they remove something. A CLI command found through search now opens
+  at its row. The page's introduction already promised the Copy buttons and
+  links; now they are there.
+
+Both are checked against the web page's own code, as the other ports are:
+the validator's verdict and message for 216 names, and every pattern's
+example against every pattern; the CLI page's commands, copyable commands,
+caution badges, and which commands each of a set of searches leaves. One
+deliberate difference: the web page's CLI search also matches its Copy
+buttons' own label, so "copy" finds every command with an example. Here only
+the reference's text is searched.
+
+**Also:** the About page's sections are spaced apart, and it shows the
+content release.
+
+**Accessibility:** an axe-core scan of 51 page states in a live Splunk
+instance reports no WCAG 2.1 A/AA violations in the light or the dark
+theme. See `ACCESSIBILITY.md`.
+
+**Still different from the web page:** the log assessment lifecycle page
+shows its layers and assessment domains as boxes rather than the web page's
+pyramid and wheel drawings (everything on them is there and selectable);
+there is no breadcrumb above each page; and the browser tab's icon is
+Splunk's, which an app cannot change.
+
+**Upgrading:** Splunk caches an app's name and icons. After installing
+1.4.0 over an earlier version the app list may still say "Latch" with the
+old icon until Splunk is restarted, and browsers may hold the old scripts;
+see `TROUBLESHOOTING.md`.
+
 ## 1.3.0
 
 Ports the interactive extras that 1.2.0 listed as not yet ported, so every

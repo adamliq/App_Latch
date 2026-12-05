@@ -1,4 +1,4 @@
-# Latch
+# LATCH
 
 A Splunk UI Toolkit (SUIT) app that turns the LATCH SIEM onboarding tool —
 originally a single static HTML reference tool — into an installable Splunk
@@ -60,6 +60,8 @@ extracted from the upstream source by `scripts/extract-data.js` and
 `scripts/extract-content.js`, and each calculator's model and each tool's
 logic and exports are pinned to the upstream implementation by golden
 fixtures (`scripts/generate-golden-fixtures.js`, which runs upstream's own
-functions, in jsdom where they need a page). See
+functions, in jsdom where they need a page). The app's title, header text,
+logo and Splunk app icons come from the same page, by
+`scripts/extract-brand.js`. See
 `splunk-app/latch/README/RELEASE_NOTES.md` for what changed in each
 release and the few deliberate differences.

@@ -12,13 +12,13 @@ python3 -m venv /tmp/appinspect-venv
 /tmp/appinspect-venv/bin/pip install splunk-appinspect
 
 npm run build && npm run package   # produces release/latch-<version>.spl
-/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.3.0.spl --mode precert
+/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.4.0.spl --mode precert
 ```
 
 `--mode precert` runs the same, stricter rule set used for Splunkbase
 pre-certification (a superset of `--mode test`).
 
-## Last recorded result (splunk-appinspect 4.4.0, `--mode precert`, app v1.3.0)
+## Last recorded result (splunk-appinspect 4.4.0, `--mode precert`, app v1.4.0)
 
 ```
 error:  0
@@ -44,16 +44,37 @@ code change:
 | `check_for_splunk_js` | Detects the string `splunkjs/mvc` inside the compiled JS bundle | Comes from `@splunk/react-page`'s own internal layout-detection code (`document.querySelector('header[data-view="splunkjs/mvc/headerview"]')`), not from any code in this app. AppInspect's own message says: *"Please ignore this warning as it has no impact to your Splunk app."* |
 | `check_hostnames_and_ips` | Private or documentation IP addresses in lazily-loaded content chunks (`10.1.2.3`, `10.1.5.25`, `10.50.12.81`, `192.168.1.1`, `192.168.1.2`, `192.168.1.10`, `192.0.2.3`, `198.51.100.0`, `198.51.100.42`, `203.0.113.20`) | Example values in the bundled reference content — `.conf` setting examples, network flow and REST request examples. `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24` are the RFC 5737 documentation ranges, and the `10.x`/`192.168.x` values are illustrative RFC 1918 addresses. None identifies a real system, and the app never connects to any of them. |
 
-1.3.0 reports exactly what 1.2.0 did: the same counts, the same three
-warnings and the same example addresses. 1.1.0 reported
+1.4.0 and 1.3.0 report exactly what 1.2.0 did: the same counts, the same
+three warnings and the same example addresses. 1.1.0 reported
 `check_for_splunk_js_header_and_footer_view` instead of
 `check_hostnames_and_ips`; the former no longer fires, and the latter is new
 since 1.2.0, which ships the Splunk reference content those examples come
 from.
 
+### Splunk Cloud check sets
+
+The run above uses every check. Splunk Cloud vetting uses subsets, selected
+with `--included-tags`; 1.4.0 passes each with no errors and no failures:
+
+| Check set | Error | Failure | Warning | Success | Not applicable | Total |
+| --- | --- | --- | --- | --- | --- | --- |
+| `cloud` (Splunk Cloud) | 0 | 0 | 2 | 96 | 150 | 248 |
+| `private_victoria` (private app, Victoria) | 0 | 0 | 3 | 93 | 148 | 244 |
+| `private_classic` (private app, Classic) | 0 | 0 | 3 | 94 | 148 | 245 |
+
+```bash
+/tmp/appinspect-venv/bin/splunk-appinspect inspect release/latch-1.4.0.spl --mode precert --included-tags cloud
+```
+
+The warnings are the three in the table above; `check_for_updates_disabled`
+does not appear in the `cloud` set. Splunk's hosted AppInspect service, which
+vets Splunkbase uploads and Splunk Cloud installs, needs a splunk.com account
+and is not run from here; its report is the one that counts if the two ever
+differ.
+
 ### A failure this release avoided: `check_for_app_install_endpoint`
 
-The first 1.2.0 build **failed** `check_for_app_install_endpoint`: the REST
+(This was in 1.2.0.) The first 1.2.0 build **failed** `check_for_app_install_endpoint`: the REST
 API reference listed the `apps/appinstall` endpoint (install an app from a
 file or URL). The app never calls it — it only documents it — but the check
 fails any package containing the string, because that endpoint has been
