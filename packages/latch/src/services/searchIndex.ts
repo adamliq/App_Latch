@@ -324,7 +324,8 @@ async function cliDomain(): Promise<SearchDomain> {
                 subtitle: objects,
                 snippet: examples.replace(/\s+/g, ' ').trim().slice(0, 140),
                 text: join(command, objects, examples),
-                to: link(paths.refSplunkBin, { q: command }),
+                // Opens the page at the command's row.
+                to: link(paths.refSplunkBin, { command }),
             };
         }),
     };

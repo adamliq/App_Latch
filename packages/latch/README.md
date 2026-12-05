@@ -1,6 +1,6 @@
-# Latch frontend (Splunk UI Toolkit)
+# LATCH frontend (Splunk UI Toolkit)
 
-React + TypeScript frontend for the Latch Splunk app, built on the Splunk UI
+React + TypeScript frontend for the LATCH Splunk app, built on the Splunk UI
 Toolkit (SUIT) component library (`@splunk/react-ui`) and packaged with
 `@splunk/webpack-configs` / `@splunk/babel-preset`, the same tooling used by
 Splunk's own SUIT example apps.
@@ -53,6 +53,8 @@ src/
   routes.tsx              Single source of truth for pages <-> sidebar groups
   routing/pagePaths.json  Page key -> route, shared with scripts/extract-content.js
   appInfo.ts              Version/vendor constants shown in the UI
+  assets/                 The LATCH logo and the header's corner icon, generated from the
+                          upstream page (scripts/extract-brand.js); imported as URLs
   theme.ts                Colour tokens that meet WCAG AA where SUIT's don't, and the
                           categorical palette (light and dark)
   pages/                  One component per route (lazy-loaded)
@@ -76,8 +78,10 @@ src/
 
 All reference data (`data/generated/*.json`) is extracted from the original
 static HTML tool (`scripts/extract-data.js` and `scripts/extract-content.js`
-at the repo root) and committed as plain JSON; re-run both after refreshing
-the upstream HTML, then `scripts/generate-golden-fixtures.js`. Nothing is
+at the repo root) and committed as plain JSON; re-run both, and
+`scripts/extract-brand.js` (the title, header text, logo and Splunk's app
+icons), after refreshing the upstream HTML, then
+`scripts/generate-golden-fixtures.js`. Nothing is
 fetched from outside the app at runtime: `services/*.ts` import the JSON
 (larger datasets as lazily-loaded chunks) and expose typed, derived views
 over it, and each calculator and tool is a pure function tested against the

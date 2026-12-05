@@ -2,7 +2,7 @@
 
 ## Data collected
 
-None. Latch does not collect or transmit any data about its users or their
+None. LATCH does not collect or transmit any data about its users or their
 environment. What it keeps in your browser is described under *Browser
 storage*.
 

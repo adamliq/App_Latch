@@ -24,6 +24,11 @@ custom HTML/CSS/JS.
 - Every table's "View details" action and every filter control is a real
   `<button>`, `<input>`, or `<select>`-equivalent, reachable and operable by
   keyboard alone.
+- The header's wordmark is the app's level-1 heading and, with the logo, a
+  link home. On the header's navy, keyboard focus shows as a white ring
+  (the theme's focus colour is too dark there). The logo and corner icon
+  are decorative and hidden from assistive technology; the wordmark beside
+  them carries the name.
 - A "Skip to main content" link is the first focusable element on every
   page, for keyboard users who want to bypass the navigation. The main
   region itself is focusable too, so it can be scrolled with the keyboard
@@ -52,6 +57,12 @@ custom HTML/CSS/JS.
   match.
 - The advisor's implementation checklist uses SUIT `Switch` checkboxes, with
   its progress exposed as a `progressbar`.
+- **Name validator:** a labelled SUIT `Select` and text box; the verdict is
+  a polite live region and carries an icon and the words "Valid." or "Not
+  valid.", so it never rests on colour.
+- **CLI commands:** the A-Z index is a navigation landmark of links; each
+  Copy button is named for its command ("Copy: ./splunk clean eventdata")
+  and announces the result; a command's name is its row's header.
 
 ## Screen reader considerations
 
@@ -82,6 +93,13 @@ colour always sits beside a visible text label (the group name, the legend
 entry with its count) and is never the only cue. The tracker's lifecycle
 states and the TLS overlay are likewise named in text.
 
+The header keeps the web page's navy (#0f2034) in both themes. On it the
+wordmark is white (16.5:1), the version badge 12.8:1 and the tagline 9.3:1,
+and the search box takes the theme's own input surface so typed text reads.
+The web page's purple accent (the home page's eyebrow and the initials that
+spell LATCH) is 8:1 on white and at least 7:1 on the hero's wash; the dark
+theme uses a lighter step of the hue, at least 8:1 on its surfaces.
+
 ## Form validation
 
 Calculator results update as you type. The index sizing calculator marks an
@@ -110,21 +128,24 @@ The trackers' CSV imports report what they imported, skipped or rejected
 
 ## Automated scan (axe-core 4.12.1, WCAG 2.1 A and AA rules)
 
-Release 1.3.0 was scanned in a live Splunk Enterprise instance, covering the
-sidebar, the header search and the main region, in both the light and the
-dark theme: 47 page states, namely every page plus the S3 calculator with
+Release 1.4.0 was scanned in a live Splunk Enterprise instance, covering the
+sidebar, the header and the main region, in both the light and the dark
+theme: 51 page states, namely every page plus the S3 calculator with
 every section expanded, an Assessment Centre calculator, an input-coverage
 sub-view, the journey map's detection route with the tracker open, the
 ports matrix with a pattern highlighted, the TLS overlay on and the custom
 ports open, its flow schema table, the Microsoft and AWS coverage trackers
 (one with a group expanded), the advisor's result with its checklist, both
-sunbursts, and search with results open.
+sunbursts, the name validator with a rejected and an empty name, the CLI
+commands with a search and opened at a linked command, and search with
+results open.
 
 - **Light theme:** no violations.
 - **Dark theme:** no violations.
 
-Release 1.2.0 was scanned the same way (40 page states) with the same
-result, except that on its first dark-theme pass one page reported two
+Release 1.3.0 (47 page states) and release 1.2.0 (40) were scanned the same
+way with the same result, except that on 1.2.0's first dark-theme pass one
+page reported two
 colour-contrast findings on cards that did not reproduce on three re-runs
 (consistent with the cards still fading in when the scan ran).
 

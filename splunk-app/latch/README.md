@@ -1,4 +1,4 @@
-# Latch
+# LATCH
 
 Assess, design and assure SIEM data source onboarding: the LATCH taxonomy,
 onboarding calculators, logging patterns, health checks and Splunk reference

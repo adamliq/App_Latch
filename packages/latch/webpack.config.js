@@ -30,6 +30,19 @@ module.exports = merge(baseConfig, {
         publicPath: 'auto',
         clean: true,
     },
+    module: {
+        rules: [
+            {
+                // The app's images (the LATCH logo, the header's corner icon):
+                // emitted beside the bundle under their own names. This rule
+                // follows the base config's and overrides its file name,
+                // which doubles the dot before the extension ("<hash>..png").
+                test: /\.png$/,
+                type: 'asset/resource',
+                generator: { filename: '[name].[contenthash][ext]' },
+            },
+        ],
+    },
     // Source maps are omitted from the production build so the release
     // package never ships source alongside compiled output (see README /
     // SECURITY.md). Development builds keep a fast eval map for local work.

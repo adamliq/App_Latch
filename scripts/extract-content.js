@@ -150,8 +150,9 @@ const CLASS_MAP = {
     'onboarding-stage': 'rc-stage', 'onboarding-gate': 'rc-gate', 'onboarding-branches': 'rc-branches',
     'onboarding-branch': 'rc-branch', 'onboarding-arrow': 'rc-arrow', 'onboarding-feed': 'rc-feed', 'flow-badge': 'rc-badge',
     // .conf specification tables
-    'info-grid': 'rc-grid', 'info-card': 'rc-card', 'info-output-grid': 'rc-grid', 'info-output-card': 'rc-card',
-    'info-workflow': 'rc-steps', 'info-workflow-step': 'rc-step', 'info-note': 'rc-note', 'info-meta': 'rc-muted',
+    // The home page's capability cards (their initials spell LATCH) and its "Start here" steps, laid side by side.
+    'info-grid': 'rc-grid', 'info-card': 'rc-card rc-feature', 'info-output-grid': 'rc-grid', 'info-output-card': 'rc-card',
+    'info-workflow': 'rc-steps rc-steps-grid', 'info-workflow-step': 'rc-step', 'info-note': 'rc-note', 'info-meta': 'rc-muted',
     'sizing-grid': 'rc-form-grid', 's3c-tco-card': 'rc-card', 's3c-arch': 'rc-flow', 's3c-arch-node': 'rc-stage',
     's3c-arch-arrow': 'rc-arrow', 's3c-arch-split': 'rc-branches', 's3c-arch-branch': 'rc-branch',
     'spec-table': 'spec-table', 'spec-stanza': 'spec-stanza', 'spec-stanza-desc': 'spec-stanza-desc',

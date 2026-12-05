@@ -62,6 +62,8 @@ function staticPage(pageKey: PageKey, rowFilter?: RowFilterConfig): React.Compon
 }
 
 const HomePage = lazy(() => import('./pages/HomePage'));
+const NamingConventionPage = lazy(() => import('./pages/NamingConventionPage'));
+const CliCommandsPage = lazy(() => import('./pages/CliCommandsPage'));
 const TaxonomyPage = lazy(() => import('./pages/TaxonomyPage'));
 const SourceCataloguePage = lazy(() => import('./pages/SourceCataloguePage'));
 const LoggingPatternsPage = lazy(() => import('./pages/LoggingPatternsPage'));
@@ -131,16 +133,7 @@ export const appRoutes: AppRoute[] = [
     route('portsMatrix', 'Component ports matrix', 'splunkref', PortsMatrixPage),
     route('refRoles', 'Roles & capabilities', 'splunkref', RolesPage),
     route('splunkApi', 'REST API', 'splunkref', RestApiPage),
-    route(
-        'refSplunkBin',
-        'CLI commands',
-        'splunkref',
-        staticPage('refSplunkBin', {
-            label: 'Search CLI commands',
-            placeholder: 'Find a command, object or example',
-            noun: 'commands',
-        })
-    ),
+    route('refSplunkBin', 'CLI commands', 'splunkref', CliCommandsPage),
     route('refSplunkTimezone', 'Time zones', 'splunkref', staticPage('refSplunkTimezone')),
 
     route('reference', 'Reference articles', 'framework', ReferenceArticlesPage, ['/reference/:slug']),
@@ -149,7 +142,7 @@ export const appRoutes: AppRoute[] = [
     route('refAssessmentMethods', 'Assessment methodologies', 'framework', staticPage('refAssessmentMethods')),
     route('refLogAssessmentLifecycle', 'Log assessment lifecycle', 'framework', LifecyclePage),
     route('refConceptDefinitions', 'Concepts & definitions', 'framework', ConceptsPage),
-    route('refNamingConvention', 'Naming convention', 'framework', staticPage('refNamingConvention')),
+    route('refNamingConvention', 'Naming convention', 'framework', NamingConventionPage),
     route('refStandardsReferences', 'Standards & references', 'framework', staticPage('refStandardsReferences')),
     route('prompts', 'Prompt library', 'framework', PromptLibraryPage, ['/prompts/:slug']),
     route('refQuestions', 'CISA logging questions', 'framework', CisaQuestionsPage),

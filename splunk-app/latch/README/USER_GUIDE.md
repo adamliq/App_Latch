@@ -1,8 +1,14 @@
 # User guide
 
-Latch is organised like the upstream LATCH tool: a sidebar on the left with
+LATCH is organised like the LATCH web page it is ported from: a sidebar on the left with
 **Home**, seven groups of pages, **Companion tools** and **About**. Select a
 group to expand it; the group holding the current page is always expanded.
+
+## Header
+
+The bar at the top is the LATCH web page's header: the LATCH logo and name
+(select them to return to **Home**), this app's version (hover for the web
+page release its content comes from), and search.
 
 ## Search
 
@@ -21,8 +27,9 @@ select a result, to open its page with that record selected or highlighted.
 
 What LATCH covers, a suggested "Start here" path through the app, quick
 actions, and at-a-glance counts (taxonomy terms, health-check templates,
-logging patterns, catalogue sources, reference articles), each linking to
-its page.
+logging patterns, catalogue sources, reference articles, onboarding steps),
+each linking to its page. The release line gives this app's version and the
+LATCH web page release its content comes from.
 
 ## Assess
 
@@ -139,6 +146,13 @@ undoes it). **Export visible CSV** downloads the matrix as shown; **Export
 firewall rules** downloads change-request rules for the flows in view.
 **Copy link to this view** copies an address that reopens the same view.
 
+**CLI commands** lists every `splunk` command with the objects it operates
+on and worked examples. Search narrows the list; the row of command names
+above the table jumps to a command; each example command has a **Copy**
+button; a command's name is a link you can share (it reopens the page at
+that command); and a **Removes** badge marks commands whose examples say
+they remove something (hover for which).
+
 ## Framework & methods
 
 **Reference articles** (101 articles, each with an on-this-page menu),
@@ -147,10 +161,15 @@ firewall rules** downloads change-request rules for the flows in view.
 definitions**, **Naming convention**, **Standards & references**, **Prompt
 library** and **CISA logging questions**.
 
+**Naming convention** includes a **name validator**: choose an object type
+(a platform ID, an index, a sourcetype, a detection search and so on), type
+a proposed name, and it says whether the name matches that pattern or what
+a valid one needs, with an example.
+
 ## About
 
-App version, Splunk version and build, where the data comes from, and
-which tools keep what you enter in this browser.
+App version, the LATCH web page release the content comes from, Splunk
+version and build, and which tools keep what you enter in this browser.
 
 ## Tips
 

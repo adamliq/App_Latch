@@ -38,6 +38,15 @@ chunks the new version no longer has.
 On Splunk Cloud Platform, app installs and upgrades handle this for you; if
 a page is still blank, contact Splunk Cloud support to bump static assets.
 
+## The app list still says "Latch", or shows the old icon, after an upgrade
+
+From 1.4.0 the app is named **LATCH** and uses the LATCH logo. Splunk reads
+an app's name when it starts and browsers cache its icons, so after
+upgrading from an earlier version the app list can show the old name and
+the old icon (a white "L" on navy) for a while. Restart Splunk (on Splunk
+Cloud Platform the install does this for you), then hard-refresh the
+browser; the bump described above clears cached icons too.
+
 ## A calculator or tracker forgot what I entered
 
 The S3 calculator, the advisor's checklist, the ports matrix's custom

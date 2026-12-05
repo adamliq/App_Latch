@@ -1,16 +1,14 @@
 import React, { Suspense, useEffect, useRef } from 'react';
 import { HashRouter, Routes, Route, useLocation, useSearchParams } from 'react-router-dom';
 import styled, { createGlobalStyle } from 'styled-components';
-import Heading from '@splunk/react-ui/Heading';
 import { variables } from '@splunk/themes';
 
 import AppNav from './components/AppNav';
-import GlobalSearch from './components/GlobalSearch';
+import BrandHeader from './components/BrandHeader';
 import ErrorBoundary from './components/ErrorBoundary';
 import PageLoadingFallback from './components/PageLoadingFallback';
 import NotFoundPage from './pages/NotFoundPage';
 import { appRoutes } from './routes';
-import { APP_DISPLAY_NAME } from './appInfo';
 import { mutedText, panelDescriptionText } from './theme';
 
 // @splunk/react-page's "fixed" layout gives the app a viewport-height,
@@ -25,18 +23,6 @@ const AppShell = styled.div`
     display: flex;
     flex-direction: column;
     overflow: hidden;
-`;
-
-const AppHeader = styled.header`
-    flex: 0 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: ${variables.spacingSmall} ${variables.spacingLarge};
-    padding: ${variables.spacingSmall} ${variables.spacingLarge};
-    border-bottom: 1px solid ${variables.borderColor};
-    background: ${variables.backgroundColorPage};
 `;
 
 const AppBody = styled.div`
@@ -178,10 +164,7 @@ function App(): React.JSX.Element {
                 <SkipLink href="#main-content" onClick={focusMainContent}>
                     Skip to main content
                 </SkipLink>
-                <AppHeader>
-                    <Heading level={1}>{APP_DISPLAY_NAME}</Heading>
-                    <GlobalSearch />
-                </AppHeader>
+                <BrandHeader />
                 <AppBody>
                     <Sidebar>
                         <AppNav />

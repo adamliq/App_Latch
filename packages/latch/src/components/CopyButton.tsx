@@ -20,11 +20,13 @@ const Status = styled.span`
 interface CopyButtonProps {
     text: string;
     label?: string;
+    /** A fuller name for assistive technology, where several buttons share a label (e.g. "Copy: <command>"). */
+    ariaLabel?: string;
     appearance?: 'default' | 'primary' | 'secondary' | 'subtle';
 }
 
 /** A button that copies `text`, announcing the result to screen readers. */
-function CopyButton({ text, label = 'Copy', appearance = 'secondary' }: CopyButtonProps): React.JSX.Element {
+function CopyButton({ text, label = 'Copy', ariaLabel, appearance = 'secondary' }: CopyButtonProps): React.JSX.Element {
     const [status, setStatus] = useState('');
     const timer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -35,6 +37,7 @@ function CopyButton({ text, label = 'Copy', appearance = 'secondary' }: CopyButt
             <Button
                 appearance={appearance}
                 label={label}
+                aria-label={ariaLabel}
                 onClick={async () => {
                     const ok = await copyText(text);
                     setStatus(ok ? 'Copied to clipboard' : 'Copy failed: select the text and copy it manually');
